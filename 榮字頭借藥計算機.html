@@ -52,6 +52,12 @@
             .dark .text-indigo-800 { @apply text-indigo-300; }
             .dark .text-indigo-700 { @apply text-indigo-400; }
 
+            .dark .bg-rose-50 { @apply bg-rose-900/25 border-rose-800/60; }
+            .dark .border-rose-200 { @apply border-rose-800/60; }
+            .dark .text-rose-800 { @apply text-rose-300; }
+            .dark .text-rose-700 { @apply text-rose-300; }
+            .dark .text-rose-600 { @apply text-rose-400; }
+
             /* 輸入框與其他細節的深色覆蓋 */
             .dark input[type="text"] { @apply bg-gray-700 border-gray-600 text-white placeholder-gray-400; }
             .dark .bg-white\/70 { @apply bg-gray-800/70; }
@@ -168,7 +174,7 @@
                 <i class="fa-solid fa-pills"></i>
                 慢性病房 - 院外適應借藥計算
             </h1>
-            <p class="text-gray-500 mt-2 text-xs md:text-sm">製作者 : 梓騏、其仁 | 更新日期 : 2026/03</p>
+            <p class="text-gray-500 mt-2 text-xs md:text-sm">製作者 : 梓騏、其仁 | 更新日期 : 2026/11</p>
         </header>
 
         <!-- 連假設定卡片 -->
@@ -300,7 +306,7 @@
                     <label class="flex items-center gap-2 cursor-pointer group">
                         <input type="radio" name="submitTime" value="holiday" onchange="handleSubmitTimeChange()" class="w-4 h-4 text-orange-600 focus:ring-orange-500">
                         <span class="text-gray-700 group-hover:text-orange-600 font-medium transition-colors">
-                            假日期間
+                            <span class="hidden md:inline">提前送單 / 假日期間</span><span class="md:hidden">提前/假日</span>
                         </span>
                     </label>
                 </div>
@@ -310,8 +316,10 @@
                     <label for="packedEndDate" class="block text-sm font-medium text-gray-700 mb-1">
                         已包區間迄日 <span id="packedEndDateHint" class="text-xs text-gray-500 font-normal">(病房已有藥物至此日15:01)</span>
                     </label>
-                    <input type="text" id="packedEndDate" placeholder="選擇已包至哪一天" 
+                    <input type="text" id="packedEndDate" placeholder="選擇病房已包至哪一天 (15:01)" 
                         class="w-full md:w-1/2 px-4 py-3 md:py-2 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none transition-all">
+                    <!-- 送單與已包迄日防呆提醒 -->
+                    <div id="submitModeWarning" class="hidden mt-2.5 text-xs text-amber-800 bg-amber-50 border border-amber-200 dark:border-amber-800/60 p-2.5 rounded-lg leading-relaxed"></div>
                 </div>
             </div>
 
@@ -337,17 +345,17 @@
                         
                         <!-- 詳細計算面板 (預設隱藏) -->
                         <div id="calcDetailsBox" class="hidden w-full mb-3 text-xs text-gray-600 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 p-3 rounded-lg text-left shadow-inner space-y-1.5">
-                            <div class="flex justify-between border-b dark:border-gray-700 pb-1">
-                                <span>原推算應包區間 (含防漏/展延)：</span>
-                                <span id="calcBaseDays" class="font-bold text-gray-700 dark:text-gray-300"></span>
+                            <div class="flex justify-between border-b dark:border-gray-700 pb-1 gap-2">
+                                <span id="calcBaseLabel">請假原推算區間 (含防漏/展延)：</span>
+                                <span id="calcBaseDays" class="font-bold text-gray-700 dark:text-gray-300 whitespace-nowrap"></span>
                             </div>
-                            <div class="flex justify-between border-b dark:border-gray-700 pb-1 text-red-500 dark:text-red-400">
-                                <span>扣除病房已包區間：</span>
-                                <span id="calcDeductDays" class="font-bold"></span>
+                            <div id="calcAdjustRow" class="flex justify-between border-b dark:border-gray-700 pb-1 text-red-500 dark:text-red-400 gap-2">
+                                <span id="calcAdjustLabel">扣除病房已包區間：</span>
+                                <span id="calcDeductDays" class="font-bold whitespace-nowrap"></span>
                             </div>
-                            <div class="flex justify-between text-medical-600 dark:text-medical-400 pt-0.5">
-                                <span class="font-bold">實際需包天數：</span>
-                                <span id="calcFinalDays" class="font-bold text-sm"></span>
+                            <div class="flex justify-between text-medical-600 dark:text-medical-400 pt-0.5 gap-2">
+                                <span class="font-bold">實際需包天數 (無縫銜接)：</span>
+                                <span id="calcFinalDays" class="font-bold text-sm whitespace-nowrap"></span>
                             </div>
                         </div>
 
@@ -356,6 +364,11 @@
                             <div class="font-bold text-gray-700 mb-1">實際包藥涵蓋區間：</div>
                             <div id="coverageRangeText" class="text-medical-600 font-bold text-sm md:text-base tracking-wide"></div>
                             
+                            <!-- 大夜班取消勾選交班提醒 -->
+                            <div id="cancelShiftNotice" class="hidden mt-2 pt-2 border-t border-dashed border-gray-300 text-left bg-rose-50 border border-rose-200 p-2.5 rounded">
+                                <span id="cancelShiftNoticeText" class="text-xs text-rose-800 leading-relaxed block"></span>
+                            </div>
+
                             <!-- 短暫請假提醒 (同日請假) -->
                             <div id="shortLeaveNotice" class="hidden mt-2 pt-2 border-t border-dashed border-gray-300 text-left bg-sky-50 p-2 rounded">
                                 <span class="text-xs text-sky-800 leading-relaxed font-bold">
@@ -412,10 +425,11 @@
             <ul class="space-y-3 list-disc list-inside">
                 <li><strong class="text-medical-600">送單原則：</strong><span class="text-gray-800">平日原則上應於請假前一天送單(12:00 前送單，16:00 前給藥)。</span></li>
                 <li><strong class="text-medical-600">最小單位：</strong><span class="text-gray-800">借藥以「日」為單位（當日 15:01 至隔日 15:01）。</span></li>
+                <li><strong class="text-medical-600">無縫銜接原則：</strong><span class="text-gray-800">當藥局收到假單進行借藥包藥時，一律從「病房目前已包迄日 15:01」直接無縫銜接包至「返院後接上常規包藥之日 15:01」，一次給足完整區間，並留交班單請離院前會轉出資料的大夜班取消勾選。</span></li>
                 <li><strong class="text-medical-600">防漏包機制：</strong><span class="text-gray-800">此程式會自動檢查病人請假期間，是否會錯過每日凌晨 01:00 的常規包藥轉檔。若有錯過，會將該日份的藥物加進借藥天數中，避免病人回病房後無藥可用。</span></li>
-                <li><strong class="text-medical-600">假日展延機制：</strong><span class="text-gray-800">週末與連假藥局無包藥作業。若借藥末日落在假日，計算時會自動將包藥天數延展至下一個工作日的 15:01。</span></li>
+                <li><strong class="text-medical-600">假日展延機制：</strong><span class="text-gray-800">週末與連假藥局無包藥作業。若借藥末日落在假日，計算時會自動將包藥天數延展至下一個工作日的 15:01；週五或連假前常規已包迄日亦會自動對應至下個工作日 15:01。</span></li>
                 <li><strong class="text-medical-600">借藥注意事項：</strong><span class="text-gray-800">請以單日的轉檔資料進行借藥，若用3日資料去轉，外投貼紙藥量會變成3倍。</span></li>
-                <li><strong class="text-medical-600">大夜班取消包藥：</strong><span class="text-gray-800">當病房有提前送單時，凌晨轉檔仍會有該病患資料，需請大夜取消勾選避免重複包藥。</span></li>
+                <li><strong class="text-medical-600">大夜班取消包藥：</strong><span class="text-gray-800">只要凌晨 01:00 轉檔當下病患「尚不在請假期間內（即 01:00 早於離院時間）」，系統仍會產出該次常規區間的完整餐包資料；請務必依計算結果之「大夜班交班提醒」通知對應日期大夜班取消勾選，避免重複包藥。</span></li>
                 <li><strong class="text-medical-600">特殊頻率藥品：</strong><span class="text-gray-800">QXW、QXD頻率處方一定要進住院系統人工判讀是否需給藥。</span></li>
                 <li><strong class="text-medical-600">外投貼紙日期：</strong><span class="text-gray-800">貼紙右上角顯示的日期為電腦日期，不論內定天數和異動天數為何都不會變。</span></li>
                 <li><strong class="text-medical-600">內定天數：</strong><span class="text-gray-800">指"借藥天數"，由計算程式推算應包含的用藥區間減去已包區間後所得的實際需包藥區間之天數。</span></li>
@@ -440,7 +454,7 @@
             <div class="p-5 space-y-4 text-sm text-gray-600 dark:text-gray-300">
                 <div>
                     <strong class="text-indigo-600 dark:text-indigo-400 block mb-1">內定天數 (借藥天數)</strong>
-                    <p>由此計算程式經過「防漏單機制」、「假日展延機制」等推算出來的【原始總需求天數】，再扣除【病房已包區間天數】後，所得出的最終實際需包藥天數。</p>
+                    <p>依本院「無縫銜接原則」，從【病房目前已包區間迄日 15:01】直接銜接計算至【返院後接上常規包藥之日 15:01】（含凌晨 01:00 防漏單補足與假日展延）所得出的實際需包藥天數。</p>
                 </div>
                 <div class="border-t border-gray-100 dark:border-gray-700 pt-3">
                     <strong class="text-indigo-600 dark:text-indigo-400 block mb-1">異動天數</strong>
@@ -483,12 +497,12 @@
                     <p>輸入病人離院與返回的確切日期及時間 (24小時制)。輸入完成或按下 Enter 後，系統會自動在下方顯示「需包藥天數」及「實際包藥涵蓋區間」。可點擊結果區的「詳細計算」按鈕查看天數扣減細節。</p>
                 </div>
                 <div>
-                    <strong class="text-medical-600 dark:text-medical-400 block mb-1 text-base">第三步：選擇「送單時間」</strong>
-                    <p>依據您實際送出借藥單的時間選擇：</p>
+                    <strong class="text-medical-600 dark:text-medical-400 block mb-1 text-base">第三步：選擇「送單時間」與確認「已包區間迄日」</strong>
+                    <p>依據病房實際送出借藥單的時間選擇：</p>
                     <ul class="list-disc list-inside mt-1 space-y-1 ml-1 text-gray-700 dark:text-gray-200">
-                        <li><span class="font-medium">請假前一日</span>：常規作業，不扣除天數。</li>
-                        <li><span class="font-medium">請假當日</span>：系統會自動扣除 1 天 (因當日早上病房已收到當天份常規藥)。</li>
-                        <li><span class="font-medium">假日期間</span>：需手動輸入「已包區間迄日」，系統會扣除該日期之前的天數。</li>
+                        <li><span class="font-medium">請假前一日</span>：平日標準作業，系統自動帶入前一日常規包藥已涵蓋之迄日（遇週五或連假前會自動展延至下個工作日 15:01）。</li>
+                        <li><span class="font-medium">請假當日</span>：系統自動帶入當日早上病房已領回之常規藥迄日（扣除已包天數）。</li>
+                        <li><span class="font-medium">提前送單 / 假日期間</span>：非前一日也非當日送單（例如週五提前送下週二假單，或連假期間送單），請手動輸入病房現有藥物之「已包區間迄日」與「資料日期」，系統會直接從已包迄日 15:01 無縫銜接計算至返院後，並提示需交班取消包藥的大夜班日期。</li>
                     </ul>
                 </div>
                 <div>
@@ -508,7 +522,8 @@
         // --- 變數與套件初始化 ---
         let customHolidays = new Set();
         let startPicker, endPicker, holiStartPicker, holiEndPicker, computerDatePicker, packedDatePicker;
-        let lastStartDate = ""; // 用於追蹤離院日期是否改變，以連動電腦日期
+        let lastStartDate = ""; // 用於追蹤離院日期是否改變，以連動電腦日期與常規已包迄日
+        let isPackedDateManual = false; // 追蹤使用者是否手動修改過「已包區間迄日」
 
         // --- 深色模式切換邏輯 ---
         function toggleDarkMode() {
@@ -625,6 +640,39 @@
             }
         }
 
+        // --- 本地時間安全解析與格式化工具 (避免跨時區 UTC 偏移問題) ---
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+        }
+
+        function parseLocalDateTime(dateStr, timeStr) {
+            if (!dateStr || !timeStr) return null;
+            const dParts = dateStr.split('-').map(Number);
+            const tParts = timeStr.split(':').map(Number);
+            if (dParts.length !== 3 || tParts.length !== 2 || dParts.some(isNaN) || tParts.some(isNaN)) return null;
+            return new Date(dParts[0], dParts[1] - 1, dParts[2], tParts[0], tParts[1], 0, 0);
+        }
+
+        function toDateStr(dateObj) {
+            return dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0');
+        }
+
+        function formatDateShort(dateObj) {
+            const m = dateObj.getMonth() + 1;
+            const d = dateObj.getDate();
+            const dayName = ['日', '一', '二', '三', '四', '五', '六'][dateObj.getDay()];
+            return `${m}/${d}(${dayName})`;
+        }
+
+        function formatDateTimeFull(dateObj) {
+            const h = String(dateObj.getHours()).padStart(2, '0');
+            const min = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${formatDateShort(dateObj)} ${h}:${min}`;
+        }
+
         // 共用日期選擇器設定 (包含標記紅字功能)
         const datePickerConfig = {
             locale: "zh_tw",
@@ -633,7 +681,7 @@
             onDayCreate: function(dObj, dStr, fp, dayElem) {
                 const dateObj = dayElem.dateObj;
                 const day = dateObj.getDay();
-                const dateStr = dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0');
+                const dateStr = toDateStr(dateObj);
                 if (day === 0 || day === 6 || customHolidays.has(dateStr)) {
                     dayElem.classList.add("is-holiday");
                 }
@@ -645,19 +693,25 @@
         document.addEventListener('DOMContentLoaded', function() {
             loadHolidaysFromLocal(); // 載入記憶的連假
 
-            startPicker = flatpickr("#startDate", datePickerConfig);
-            endPicker = flatpickr("#endDate", datePickerConfig);
-            computerDatePicker = flatpickr("#computerDate", datePickerConfig); // 電腦日期選擇器
-            packedDatePicker = flatpickr("#packedEndDate", datePickerConfig); // 已包區間日期選擇器
+            startPicker = flatpickr("#startDate", { ...datePickerConfig });
+            endPicker = flatpickr("#endDate", { ...datePickerConfig });
+            computerDatePicker = flatpickr("#computerDate", { ...datePickerConfig }); // 電腦日期選擇器
+            packedDatePicker = flatpickr("#packedEndDate", {
+                ...datePickerConfig,
+                onChange: function(selectedDates, dateStr) {
+                    isPackedDateManual = Boolean(dateStr);
+                    calculateMedication();
+                }
+            }); // 已包區間日期選擇器
             
             // 新增連假起迄日期的即時防呆檢查
             const checkHolidayDates = function() {
                 const startVal = document.getElementById('holiStart').value;
                 const endVal = document.getElementById('holiEnd').value;
                 if (startVal && endVal) {
-                    if (new Date(endVal) < new Date(startVal)) {
+                    if (parseLocalDate(endVal) < parseLocalDate(startVal)) {
                         alert('【設定錯誤】連假迄日不能早於起日！請重新選擇。');
-                        holiEndPicker.clear(); 
+                        holiEndPicker.clear(false); 
                     }
                 }
             };
@@ -701,25 +755,29 @@
             // 確保已包區間設定區塊永遠顯示
             if (packedDiv) packedDiv.classList.remove('hidden');
 
+            isPackedDateManual = false;
+
             // 更新 UI 顯示與設定
             if (submitType === 'before') {
                 labelDisplay.textContent = '請假前一日';
                 compHint.textContent = '(預設為請假離院前一日，若電腦日期大於資料日期，則輸入電腦日期。)';
                 compHint.className = 'text-xs text-red-500 font-bold';
-                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-red-500 font-bold">星期五或連假需注意設定!</span>)';
+                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-teal-700 dark:text-teal-400 font-bold">遇週五/連假自動推算至下個工作日</span>)';
             } else if (submitType === 'today') {
                 labelDisplay.textContent = '請假當日';
                 compHint.textContent = '(預設為請假當日，若電腦日期大於資料日期，則輸入電腦日期。)';
                 compHint.className = 'text-xs text-red-500 font-bold';
-                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-red-500 font-bold">星期五或連假需注意設定!</span>)';
+                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-teal-700 dark:text-teal-400 font-bold">遇週五/連假自動推算至下個工作日</span>)';
             } else if (submitType === 'holiday') {
-                labelDisplay.textContent = '假日期間';
+                labelDisplay.textContent = '提前送單 / 假日期間';
                 compHint.textContent = '(請手動輸入資料日期後計算，若電腦日期大於資料日期，則輸入電腦日期。)';
                 compHint.className = 'text-xs text-red-500 font-bold';
-                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-red-500 font-bold">請手動輸入</span>)';
+                if(packedEndDateHint) packedEndDateHint.innerHTML = '(病房已有藥物至此日15:01，<span class="text-red-500 font-bold">請手動輸入以無縫銜接</span>)';
+                if (computerDatePicker) computerDatePicker.clear(false);
+                if (packedDatePicker) packedDatePicker.clear(false);
             }
 
-            // 強制觸發一次預設電腦日期的更新 (透過將 lastStartDate 清空來觸發計算內的邏輯)
+            // 強制觸發一次預設電腦日期與已包迄日的更新
             lastStartDate = ""; 
             calculateMedication();
         }
@@ -737,27 +795,40 @@
             }
         }
 
+        function refreshRoutinePackedDateIfAuto() {
+            const submitType = document.querySelector('input[name="submitTime"]:checked').value;
+            const startDateInput = document.getElementById('startDate').value;
+            if (!startDateInput || isPackedDateManual || submitType === 'holiday') return;
+            const startDateOnly = parseLocalDate(startDateInput);
+            if (!startDateOnly) return;
+            let submitDateObj = new Date(startDateOnly);
+            if (submitType === 'before') {
+                submitDateObj.setDate(submitDateObj.getDate() - 1);
+            }
+            const routinePackedEnd = getRoutinePackedEndDate(submitDateObj);
+            if (packedDatePicker) packedDatePicker.setDate(routinePackedEnd, false);
+        }
+
         function addHolidayRange() {
             const startVal = document.getElementById('holiStart').value;
             const endVal = document.getElementById('holiEnd').value;
             if (!startVal || !endVal) return alert('請完整選擇連假起迄日期');
             
-            let start = new Date(startVal);
-            let end = new Date(endVal);
+            let start = parseLocalDate(startVal);
+            let end = parseLocalDate(endVal);
             if (end < start) {
-                if (holiEndPicker) holiEndPicker.clear();
+                if (holiEndPicker) holiEndPicker.clear(false);
                 return alert('【設定錯誤】連假迄日不能早於起日！');
             }
 
             let current = new Date(start);
             while (current <= end) {
-                const dateStr = current.getFullYear() + '-' + String(current.getMonth() + 1).padStart(2, '0') + '-' + String(current.getDate()).padStart(2, '0');
-                customHolidays.add(dateStr);
+                customHolidays.add(toDateStr(current));
                 current.setDate(current.getDate() + 1);
             }
             
-            holiStartPicker.clear();
-            holiEndPicker.clear();
+            holiStartPicker.clear(false);
+            holiEndPicker.clear(false);
             saveHolidaysToLocal(); 
             renderHolidays();
             
@@ -765,6 +836,7 @@
             endPicker.redraw();
             if(computerDatePicker) computerDatePicker.redraw();
             if(packedDatePicker) packedDatePicker.redraw();
+            refreshRoutinePackedDateIfAuto();
             calculateMedication(); 
         }
 
@@ -777,6 +849,7 @@
             endPicker.redraw();
             if(computerDatePicker) computerDatePicker.redraw();
             if(packedDatePicker) packedDatePicker.redraw();
+            refreshRoutinePackedDateIfAuto();
             calculateMedication();
         }
 
@@ -791,6 +864,7 @@
                 endPicker.redraw();
                 if(computerDatePicker) computerDatePicker.redraw();
                 if(packedDatePicker) packedDatePicker.redraw();
+                refreshRoutinePackedDateIfAuto();
                 calculateMedication();
 
                 btn.dataset.confirm = 'false';
@@ -839,18 +913,37 @@
         function isWorkingDay(dateObj) {
             const day = dateObj.getDay();
             if (day === 0 || day === 6) return false; 
-            const dateStr = dateObj.getFullYear() + '-' + String(dateObj.getMonth() + 1).padStart(2, '0') + '-' + String(dateObj.getDate()).padStart(2, '0');
-            if (customHolidays.has(dateStr)) return false; 
+            if (customHolidays.has(toDateStr(dateObj))) return false; 
             return true;
         }
 
         function getNextWorkingDay(dateObj) {
             let next = new Date(dateObj);
+            next.setHours(0, 0, 0, 0);
             next.setDate(next.getDate() + 1);
-            while (!isWorkingDay(next)) {
+            let guard = 0;
+            while (!isWorkingDay(next) && guard < 366) {
                 next.setDate(next.getDate() + 1);
+                guard++;
             }
             return next;
+        }
+
+        function getLastWorkingDayOnOrBefore(dateObj) {
+            let cur = new Date(dateObj);
+            cur.setHours(0, 0, 0, 0);
+            let guard = 0;
+            while (!isWorkingDay(cur) && guard < 366) {
+                cur.setDate(cur.getDate() - 1);
+                guard++;
+            }
+            return cur;
+        }
+
+        // 推算在某送單日白天（凌晨 01:00 常規包藥後），病房常規已領有藥物至哪一日 15:01
+        function getRoutinePackedEndDate(submitDateObj) {
+            const lastWorkDay = getLastWorkingDayOnOrBefore(submitDateObj);
+            return getNextWorkingDay(lastWorkDay);
         }
 
         function calculateMedication() {
@@ -865,55 +958,59 @@
             const totalDaysEl = document.getElementById('totalDays');
             const coverageDetails = document.getElementById('coverageDetails');
             const coverageRangeText = document.getElementById('coverageRangeText');
-            const shortLeaveNotice = document.getElementById('shortLeaveNotice'); // 修正綁定錯誤的 DOM 元素
+            const cancelShiftNotice = document.getElementById('cancelShiftNotice');
+            const cancelShiftNoticeText = document.getElementById('cancelShiftNoticeText');
+            const shortLeaveNotice = document.getElementById('shortLeaveNotice');
             const delayNotice = document.getElementById('delayNotice');
             const delayNoticeText = document.getElementById('delayNoticeText');
+            const submitModeWarning = document.getElementById('submitModeWarning');
             
             const machineDefaultDaysEl = document.getElementById('machineDefaultDays');
             const machineChangeDaysEl = document.getElementById('machineChangeDays');
             
             // Calc Info Elements
+            const calcBaseLabelEl = document.getElementById('calcBaseLabel');
             const calcBaseDaysEl = document.getElementById('calcBaseDays');
+            const calcAdjustRowEl = document.getElementById('calcAdjustRow');
+            const calcAdjustLabelEl = document.getElementById('calcAdjustLabel');
             const calcDeductDaysEl = document.getElementById('calcDeductDays');
             const calcFinalDaysEl = document.getElementById('calcFinalDays');
 
             if (!startDateInput || !endDateInput || !startTimeInput || !endTimeInput) return;
 
             // ==========================================
-            // [關鍵修正] 預設值處理必須移到最前方，確保能立刻套用並參與本次計算
+            // 預設值連動：確保自動帶入週五/連假正確的常規已包迄日，且不洗掉手動設定模式下的輸入
             // ==========================================
-            let startDateOnly = new Date(startDateInput);
-            startDateOnly.setHours(0,0,0,0);
+            let startDateOnly = parseLocalDate(startDateInput);
 
             if (startDateInput !== lastStartDate) {
                 lastStartDate = startDateInput;
+                isPackedDateManual = false;
                 if (submitType === 'before') {
                     let compDateObj = new Date(startDateOnly);
                     compDateObj.setDate(compDateObj.getDate() - 1); 
-                    if (computerDatePicker) computerDatePicker.setDate(compDateObj);
+                    if (computerDatePicker) computerDatePicker.setDate(compDateObj, false);
                     
-                    if (packedDatePicker) packedDatePicker.setDate(startDateOnly); // 前一日送單，預設已包至起日
+                    let routinePackedEnd = getRoutinePackedEndDate(compDateObj);
+                    if (packedDatePicker) packedDatePicker.setDate(routinePackedEnd, false);
                 } else if (submitType === 'today') {
-                    if (computerDatePicker) computerDatePicker.setDate(startDateOnly); 
+                    if (computerDatePicker) computerDatePicker.setDate(startDateOnly, false); 
                     
-                    let packedDateObj = new Date(startDateOnly);
-                    packedDateObj.setDate(packedDateObj.getDate() + 1);
-                    if (packedDatePicker) packedDatePicker.setDate(packedDateObj); // 當日送單，預設已包至起日+1
-                } else if (submitType === 'holiday') {
-                    if (computerDatePicker) computerDatePicker.clear();
-                    if (packedDatePicker) packedDatePicker.clear();
+                    let routinePackedEnd = getRoutinePackedEndDate(startDateOnly);
+                    if (packedDatePicker) packedDatePicker.setDate(routinePackedEnd, false);
                 }
             }
             // ==========================================
 
-            const startDateTime = new Date(`${startDateInput}T${startTimeInput}`);
-            const endDateTime = new Date(`${endDateInput}T${endTimeInput}`);
+            const startDateTime = parseLocalDateTime(startDateInput, startTimeInput);
+            const endDateTime = parseLocalDateTime(endDateInput, endTimeInput);
 
             // 防呆：日期先後
             if (endDateTime < startDateTime) {
                 errorMsg.classList.remove('hidden');
                 totalDaysEl.textContent = '-';
                 coverageDetails.classList.add('hidden');
+                if (submitModeWarning) submitModeWarning.classList.add('hidden');
                 machineDefaultDaysEl.textContent = '-';
                 machineChangeDaysEl.textContent = '-';
                 calcBaseDaysEl.textContent = '-';
@@ -924,7 +1021,50 @@
                 errorMsg.classList.add('hidden');
             }
 
+            // 送單模式與已包迄日合理性提示 (非阻斷式防呆)
+            const packedEndDateVal = document.getElementById('packedEndDate').value;
+            let modeWarnings = [];
+            if (submitType === 'before') {
+                let prevDayObj = new Date(startDateOnly);
+                prevDayObj.setDate(prevDayObj.getDate() - 1);
+                if (!isWorkingDay(prevDayObj)) {
+                    modeWarnings.push(`<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i><strong>請注意：</strong>請假前一日 <strong>${formatDateShort(prevDayObj)}</strong> 為假日！若您是於週五或連假前提前包藥，請切換為「<strong>提前送單 / 假日期間</strong>」並將資料日期設為實際轉檔日（如週五當天），避免藥包機異動天數偏移錯誤。`);
+                }
+            }
+            if (packedEndDateVal) {
+                let packedDateOnly = parseLocalDate(packedEndDateVal);
+                if (packedDateOnly && !isWorkingDay(packedDateOnly)) {
+                    let expectedNextWork = getNextWorkingDay(packedDateOnly);
+                    modeWarnings.push(`<i class="fa-solid fa-circle-info text-amber-600 mr-1"></i><strong>已包迄日確認：</strong>您選擇的 <strong>${formatDateShort(packedDateOnly)}</strong> 為假日；常規週五或連假前包藥通常會直接包至下個工作日 <strong>${formatDateShort(expectedNextWork)} 15:01</strong>，請確認病房藥車實際迄日。`);
+                }
+            }
+            if (submitModeWarning) {
+                if (modeWarnings.length > 0) {
+                    submitModeWarning.innerHTML = modeWarnings.join('<br class="my-1">');
+                    submitModeWarning.classList.remove('hidden');
+                } else {
+                    submitModeWarning.classList.add('hidden');
+                }
+            }
+
+            // 防呆：若未填寫「已包區間迄日」(例如切換至提前送單/假日期間尚未選擇時)，不顯示未校正天數以免誤包
+            if (!packedEndDateVal) {
+                totalDaysEl.textContent = '-';
+                coverageDetails.classList.remove('hidden');
+                coverageRangeText.textContent = '請先選擇上方「已包區間迄日」(病房現有藥物至哪一日 15:01)';
+                if (cancelShiftNotice) cancelShiftNotice.classList.add('hidden');
+                shortLeaveNotice.classList.add('hidden');
+                delayNotice.classList.add('hidden');
+                machineDefaultDaysEl.textContent = '-';
+                machineChangeDaysEl.textContent = '-';
+                calcBaseDaysEl.textContent = '-';
+                calcDeductDaysEl.textContent = '-';
+                calcFinalDaysEl.textContent = '-';
+                return;
+            }
+
             // === 演算法開始 ===
+            const MS_PER_DAY = 1000 * 60 * 60 * 24;
             
             // 1. 推算原始所需結束點 (包含凌晨01:00漏單補足)
             let maxCoverageEnd = new Date(endDateTime);
@@ -959,40 +1099,72 @@
             // 3. 假日展延機制
             let originalEndBoundary = new Date(finalEndBoundary);
             let isDelayed = false;
-            while (!isWorkingDay(finalEndBoundary)) {
+            let delayGuard = 0;
+            while (!isWorkingDay(finalEndBoundary) && delayGuard < 366) {
                 finalEndBoundary.setDate(finalEndBoundary.getDate() + 1);
                 isDelayed = true;
+                delayGuard++;
             }
 
-            // 4. 計算原始總天數 (基底)
-            let baseStartDate1501 = new Date(startDateTime);
-            baseStartDate1501.setHours(15, 1, 0, 0);
-            let baseDiffMs = finalEndBoundary - baseStartDate1501;
-            let baseTotalDays = Math.round(baseDiffMs / (1000 * 60 * 60 * 24));
-            
-            // [修正] 移除 baseTotalDays < 1 的強制進位，讓極短請假能自然算出 0 天
-            if (baseTotalDays < 0) baseTotalDays = 0; 
+            // 4. 計算請假本身橫跨之餐包週期起點 (leaveStartBoundary) 與基底天數
+            // 關鍵修正：若離院時間早於當日 15:01 (如 12/1 07:00)，該時段屬於「前一日 15:01 ~ 當日 15:01」之餐包週期！
+            let sameDay1501 = new Date(startDateTime);
+            sameDay1501.setHours(15, 1, 0, 0);
+            let leaveStartBoundary = new Date(sameDay1501);
+            if (startDateTime < sameDay1501) {
+                leaveStartBoundary.setDate(leaveStartBoundary.getDate() - 1);
+            }
+            let baseTotalDays = Math.max(0, Math.round((finalEndBoundary - leaveStartBoundary) / MS_PER_DAY));
 
-            // 5. 根據「已包區間」精準扣除已包天數 (得出實際包藥起點與天數)
-            let actualStartDate1501 = new Date(baseStartDate1501);
-            let finalTotalDays = baseTotalDays;
+            // 5. 依本院「無縫銜接原則」結合「已包區間迄日」計算實際包藥起迄與天數
+            // 無論已包迄日晚於、等於或早於請假週期起點，皆從「病房目前已包迄日 15:01」直接無縫銜接至 finalEndBoundary，杜絕不完整餐包缺口
+            let packedEndObj = parseLocalDateTime(packedEndDateVal, "15:01");
+            let actualStartDate1501;
+            let finalTotalDays = 0;
             let deductDays = 0;
+            let bridgeExtraDays = 0;
 
-            // [修正] 所有送單情境一律套用已包區間迄日的扣除邏輯
-            const packedEndDateVal = document.getElementById('packedEndDate').value;
-            if (packedEndDateVal) {
-                let packedEndObj = new Date(`${packedEndDateVal}T15:01:00`);
-                if (packedEndObj > actualStartDate1501) {
-                    actualStartDate1501 = packedEndObj;
-                    deductDays = Math.round((actualStartDate1501 - baseStartDate1501) / (1000 * 60 * 60 * 24));
-                    
-                    // 防止 deductDays 扣超過 baseTotalDays 造成畫面詳細面板混淆
-                    if (deductDays > baseTotalDays) {
-                        deductDays = baseTotalDays;
+            if (packedEndObj >= finalEndBoundary) {
+                actualStartDate1501 = new Date(finalEndBoundary);
+                finalTotalDays = 0;
+                deductDays = baseTotalDays;
+            } else {
+                actualStartDate1501 = new Date(packedEndObj);
+                finalTotalDays = Math.round((finalEndBoundary - actualStartDate1501) / MS_PER_DAY);
+                if (packedEndObj >= leaveStartBoundary) {
+                    deductDays = Math.round((packedEndObj - leaveStartBoundary) / MS_PER_DAY);
+                } else {
+                    bridgeExtraDays = Math.round((leaveStartBoundary - packedEndObj) / MS_PER_DAY);
+                }
+            }
+
+            // 6. 推算需留交班請「大夜班凌晨 01:00 取消勾選」之工作日清單
+            // 院內系統實測規則：每日工作日 D 凌晨 01:00 (runTime) 轉檔時，只要當下病患「尚不在請假期間內」
+            // （即 D 01:00 < 離院時間 startDateTime），系統就會產出該次常規區間 [D 15:01 ~ 下個工作日 15:01] 的完整餐包資料！
+            // 反之，若 D 01:00 已進入請假期間 (startDateTime <= D 01:00 < endDateTime)，系統則不會產出資料。
+            // 因此在藥局本次已包出的區間 [actualStartDate1501, finalEndBoundary] 內，
+            // 凡滿足「D 01:00 < startDateTime」之工作日 D，皆必須交班請該日大夜班取消勾選，避免重複包藥。
+            let mustCancelShifts = [];
+            if (finalTotalDays > 0) {
+                let scanDay = new Date(actualStartDate1501);
+                scanDay.setHours(0, 0, 0, 0);
+                let finalEndDayOnly = new Date(finalEndBoundary);
+                finalEndDayOnly.setHours(0, 0, 0, 0);
+
+                while (scanDay < finalEndDayOnly) {
+                    if (isWorkingDay(scanDay)) {
+                        let runTime = new Date(scanDay);
+                        runTime.setHours(1, 0, 0, 0);
+                        let runWindowStart = new Date(scanDay);
+                        runWindowStart.setHours(15, 1, 0, 0);
+                        let runWindowEnd = getNextWorkingDay(scanDay);
+                        runWindowEnd.setHours(15, 1, 0, 0);
+
+                        if (runWindowEnd > actualStartDate1501 && runWindowStart < finalEndBoundary && runTime < startDateTime) {
+                            mustCancelShifts.push(formatDateShort(scanDay));
+                        }
                     }
-                    
-                    finalTotalDays = baseTotalDays - deductDays;
-                    if (finalTotalDays < 0) finalTotalDays = 0;
+                    scanDay.setDate(scanDay.getDate() + 1);
                 }
             }
 
@@ -1001,21 +1173,22 @@
             // --- 介面更新 ---
             animateValue(totalDaysEl, finalTotalDays); 
             
-            const formatStr = (date) => {
-                const m = date.getMonth() + 1;
-                const d = date.getDate();
-                const h = String(date.getHours()).padStart(2, '0');
-                const min = String(date.getMinutes()).padStart(2, '0');
-                const dayName = ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
-                return `${m}/${d}(${dayName}) ${h}:${min}`;
-            };
-            
             coverageDetails.classList.remove('hidden');
-            // 顯示實際包藥涵蓋區間
+            // 顯示實際包藥涵蓋區間 (端點加上 inline-block 避免時間斷行分離)
             if (finalTotalDays === 0) {
-                coverageRangeText.textContent = `病房已有藥物，不需再包`;
+                coverageRangeText.textContent = `病房已有藥物（至 ${formatDateTimeFull(packedEndObj)}），不需再包`;
             } else {
-                coverageRangeText.textContent = `${formatStr(actualStartDate1501)} ~ ${formatStr(finalEndBoundary)}`;
+                coverageRangeText.innerHTML = `<span class="inline-block">${formatDateTimeFull(actualStartDate1501)}</span> ~ <span class="inline-block">${formatDateTimeFull(finalEndBoundary)}</span>`;
+            }
+
+            // 大夜班取消包藥交班提醒
+            if (cancelShiftNotice && cancelShiftNoticeText) {
+                if (finalTotalDays > 0 && mustCancelShifts.length > 0) {
+                    cancelShiftNotice.classList.remove('hidden');
+                    cancelShiftNoticeText.innerHTML = `<i class="fa-solid fa-clipboard-check text-rose-600 mr-1"></i><strong>大夜班交班提醒：</strong><br>請留交班資料通知 <span class="font-bold text-rose-700 underline decoration-rose-400 decoration-2">${mustCancelShifts.join('、')}</span> 大夜班於凌晨轉檔時<strong>取消勾選不包藥</strong>（凌晨 01:00 時病患尚不在請假期間內，仍會產出完整餐包資料，請取消勾選避免重複包藥）！`;
+                } else {
+                    cancelShiftNotice.classList.add('hidden');
+                }
             }
 
             // 短暫請假提醒邏輯 (離院與返回同一天)
@@ -1031,47 +1204,52 @@
                 delayNoticeText.innerHTML = `
                     <i class="fa-solid fa-circle-info text-amber-600"></i> 
                     <strong>順延說明：</strong><br>
-                    原包藥迄日為 <span class="font-bold text-gray-700 underline decoration-amber-400 decoration-2">${formatStr(originalEndBoundary)}</span>，因適逢假日/連假無包藥作業，故自動順延至下一個工作日 <span class="font-bold text-medical-700">${formatStr(finalEndBoundary)}</span>。`;
+                    原包藥迄日為 <span class="font-bold text-gray-700 underline decoration-amber-400 decoration-2">${formatDateTimeFull(originalEndBoundary)}</span>，因適逢假日/連假無包藥作業，故自動順延至下一個工作日 <span class="font-bold text-medical-700">${formatDateTimeFull(finalEndBoundary)}</span>。`;
             } else {
                 delayNotice.classList.add('hidden');
             }
 
             // 更新詳細計算面板資訊
+            if (calcBaseLabelEl) {
+                calcBaseLabelEl.textContent = `請假原推算區間 (${formatDateShort(leaveStartBoundary)}~${formatDateShort(finalEndBoundary)})：`;
+            }
             calcBaseDaysEl.textContent = `${baseTotalDays} 天`;
-            calcDeductDaysEl.textContent = `- ${deductDays} 天`;
+
+            if (bridgeExtraDays > 0) {
+                if (calcAdjustRowEl) calcAdjustRowEl.className = 'flex justify-between border-b dark:border-gray-700 pb-1 text-amber-600 dark:text-amber-400 gap-2';
+                if (calcAdjustLabelEl) calcAdjustLabelEl.textContent = `提前無縫銜接 (${formatDateShort(packedEndObj)}~${formatDateShort(leaveStartBoundary)})：`;
+                calcDeductDaysEl.textContent = `+ ${bridgeExtraDays} 天`;
+            } else {
+                if (calcAdjustRowEl) calcAdjustRowEl.className = 'flex justify-between border-b dark:border-gray-700 pb-1 text-red-500 dark:text-red-400 gap-2';
+                if (calcAdjustLabelEl) calcAdjustLabelEl.textContent = `扣除病房已包區間 (至 ${formatDateShort(packedEndObj)})：`;
+                calcDeductDaysEl.textContent = `- ${deductDays} 天`;
+            }
             calcFinalDaysEl.textContent = `${finalTotalDays} 天`;
 
             // === 藥包機設定計算 (異動天數) ===
             let compDateVal = document.getElementById('computerDate').value;
             if (compDateVal && finalTotalDays !== undefined) {
-                let compDateObj = new Date(compDateVal);
-                compDateObj.setHours(0,0,0,0);
+                if (finalTotalDays === 0) {
+                    animateValue(machineDefaultDaysEl, 0);
+                    animateValue(machineChangeDaysEl, 0);
+                    return;
+                }
+
+                let compDateObj = parseLocalDate(compDateVal);
+                let targetDateOnly = new Date(actualStartDate1501);
+                targetDateOnly.setHours(0, 0, 0, 0);
                 
-                // 改用「包藥末日」(即最終展延到的日期) 當作計算基準，避免因假日展延導致原本用「請假迄日」出現的負數問題
-                let actualEndDateOnly = new Date(finalEndBoundary);
-                actualEndDateOnly.setHours(0,0,0,0);
-                
-                // 包藥末日 扣掉 內定天數 (實際包藥起始日)
-                let targetDateMs = actualEndDateOnly.getTime() - (finalTotalDays * 24 * 60 * 60 * 1000);
-                
-                // 【新增防呆鎖控】檢查電腦日期是否大於實際包藥起始日
-                if (compDateObj.getTime() > targetDateMs) {
-                    alert('電腦資料日期不可晚於實際包藥起始日！');
-                    if (computerDatePicker) computerDatePicker.clear(); // 清空錯誤的電腦日期
+                // 【防呆鎖控】檢查電腦日期是否大於實際包藥起始日
+                if (compDateObj.getTime() > targetDateOnly.getTime()) {
+                    alert(`電腦資料日期不可晚於實際包藥起始日（${formatDateShort(targetDateOnly)}）！`);
+                    if (computerDatePicker) computerDatePicker.clear(false); // 清空錯誤的電腦日期且不觸發遞迴
                     animateValue(machineDefaultDaysEl, finalTotalDays);
                     machineChangeDaysEl.textContent = '-';
-                    return; // 終止後續計算，等待使用者重新輸入合理日期
+                    return;
                 }
 
-                // 扣掉電腦日期 (相差天數)
-                let diffTimeChange = targetDateMs - compDateObj.getTime();
-                
-                let diffDaysChange = Math.round(diffTimeChange / (1000 * 60 * 60 * 24));
-
-                // 當需包藥天數為 0 時，異動天數也強制為 0
-                if (finalTotalDays === 0) {
-                    diffDaysChange = 0;
-                }
+                // 實際包藥起始日 扣掉 資料/電腦日期 = 異動天數
+                let diffDaysChange = Math.round((targetDateOnly.getTime() - compDateObj.getTime()) / MS_PER_DAY);
 
                 animateValue(machineDefaultDaysEl, finalTotalDays);
                 animateValue(machineChangeDaysEl, diffDaysChange);
