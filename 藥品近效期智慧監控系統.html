@@ -59,15 +59,123 @@
     }
     .animate-fade { animation: fadeIn 0.2s ease-out; }
 
-    /* 列印巡檢單專用樣式 */
+    /* 專業臨床表格樣式：全面去除圓角裝飾，強化格線與閱讀專注度 */
+    .clinical-table-shell,
+    .clinical-table-shell #tableScrollWrap,
+    .clinical-data-table,
+    .clinical-data-table th,
+    .clinical-data-table td {
+      border-radius: 0 !important;
+    }
+    .clinical-data-table thead th {
+      border-right: 1px solid rgba(148, 163, 184, 0.25);
+      border-bottom: 2px solid #0f172a;
+    }
+    .clinical-data-table thead th:last-child {
+      border-right: none;
+    }
+    .clinical-data-table tbody td {
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .clinical-data-table tbody td:last-child {
+      border-right: none;
+    }
+    .dark .clinical-data-table tbody td {
+      border-right-color: #1e293b;
+      border-bottom-color: #334155;
+    }
+
+    /* 卡通藥師巡檢載入動畫 */
+    @keyframes pharmBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes magnifierScan {
+      0%, 100% { transform: translate(0px, 0px) rotate(-6deg); }
+      35% { transform: translate(22px, -6px) rotate(6deg); }
+      70% { transform: translate(42px, 2px) rotate(-3deg); }
+    }
+    @keyframes eyeBlink {
+      0%, 44%, 48%, 100% { transform: scaleY(1); }
+      46% { transform: scaleY(0.1); }
+    }
+    @keyframes expTagPop {
+      0%, 100% { opacity: 0.35; transform: translateY(2px) scale(0.92); }
+      50% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    }
+    @keyframes pillFloat {
+      0%, 100% { transform: translateY(0px) rotate(-12deg); }
+      50% { transform: translateY(-6px) rotate(8deg); }
+    }
+    @keyframes progressStripe {
+      0% { background-position: 0 0; }
+      100% { background-position: 32px 0; }
+    }
+    .anim-pharm-bob { animation: pharmBob 2.2s ease-in-out infinite; transform-origin: center; }
+    .anim-magnifier { animation: magnifierScan 2.8s ease-in-out infinite; transform-origin: 90px 108px; }
+    .anim-eye-blink { animation: eyeBlink 3.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+    .anim-tag-1 { animation: expTagPop 2.4s ease-in-out infinite; }
+    .anim-tag-2 { animation: expTagPop 2.4s ease-in-out 0.8s infinite; }
+    .anim-tag-3 { animation: expTagPop 2.4s ease-in-out 1.6s infinite; }
+    .anim-pill-float { animation: pillFloat 2.6s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+    .progress-candy {
+      background-image: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.28) 25%,
+        transparent 25%,
+        transparent 50%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.28) 75%,
+        transparent 75%,
+        transparent
+      );
+      background-size: 32px 32px;
+      animation: progressStripe 0.9s linear infinite;
+    }
+
+    /* 列印巡檢單 / 匯出 PDF 專用樣式（強制直角無圓角、無陰影、清晰表格線） */
     @media print {
-      body { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }
+      @page { margin: 10mm; }
+      body { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; background-image: none !important; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
-      #tableScrollWrap { overflow: visible !important; max-height: none !important; border: none !important; box-shadow: none !important; }
-      table { font-size: 11px !important; border-collapse: collapse !important; width: 100% !important; }
-      th, td { border: 1px solid #cbd5e1 !important; padding: 5px 6px !important; color: #0f172a !important; background: #fff !important; }
-      thead th { background: #f1f5f9 !important; font-weight: 700 !important; }
+      main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+      #resultTableSection,
+      .clinical-table-shell,
+      #tableScrollWrap {
+        overflow: visible !important;
+        max-height: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+      }
+      table, .clinical-data-table {
+        font-size: 11px !important;
+        border-collapse: collapse !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+        border: 1px solid #64748b !important;
+      }
+      thead { display: table-header-group !important; }
+      tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+      th, td {
+        border: 1px solid #94a3b8 !important;
+        border-radius: 0 !important;
+        padding: 5px 6px !important;
+        color: #0f172a !important;
+        background: #fff !important;
+      }
+      thead th {
+        background: #f1f5f9 !important;
+        font-weight: 700 !important;
+        border-bottom: 1.5px solid #475569 !important;
+      }
+      td span {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
       .print-checkbox-col { display: table-cell !important; }
     }
     .print-only, .print-checkbox-col { display: none; }
@@ -182,7 +290,173 @@
   <!-- 主內容區 -->
   <main class="max-w-[1520px] mx-auto px-3 sm:px-5 py-4 space-y-4">
 
-    <!-- 初次使用空狀態引導卡片 (無資料時顯示) -->
+    <!-- 雲端同步載入動畫畫面（卡通藥師巡檢風格） -->
+    <section id="cloudLoadingScreen" class="no-print bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-clinical p-6 sm:p-10 text-center max-w-xl mx-auto my-8 animate-fade">
+      <!-- 卡通藥師巡檢 SVG 場景 -->
+      <div class="relative mx-auto w-72 h-48 sm:w-80 sm:h-52 flex items-center justify-center">
+        <svg viewBox="0 0 320 205" class="w-full h-full drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="藥師巡檢藥品效期載入動畫">
+          <!-- 柔和背景光暈與藥局地板 -->
+          <ellipse cx="160" cy="186" rx="132" ry="11" fill="#e2e8f0" class="dark:fill-slate-800" />
+          <circle cx="160" cy="96" r="76" fill="#e0f2fe" opacity="0.55" class="dark:fill-sky-950/60" />
+
+          <!-- 飄浮裝飾小膠囊 -->
+          <g class="anim-pill-float">
+            <rect x="28" y="34" width="22" height="10" rx="5" fill="#38bdf8" />
+            <path d="M39 34H45C47.7614 34 50 36.2386 50 39C50 41.7614 47.7614 44 45 44H39V34Z" fill="#f8fafc" stroke="#0284c7" stroke-width="1.2" />
+            <rect x="28" y="34" width="22" height="10" rx="5" stroke="#0284c7" stroke-width="1.4" />
+          </g>
+          <g class="anim-pill-float" style="animation-delay: -1.1s;">
+            <rect x="272" y="28" width="20" height="9" rx="4.5" fill="#fb7185" />
+            <path d="M282 28H287.5C289.985 28 292 30.0147 292 32.5C292 34.9853 289.985 37 287.5 37H282V28Z" fill="#fef3c7" />
+            <rect x="272" y="28" width="20" height="9" rx="4.5" stroke="#e11d48" stroke-width="1.3" />
+          </g>
+
+          <!-- 右側：醫院藥局藥架與藥瓶/藥盒 -->
+          <g id="pharmacyShelf">
+            <!-- 藥架主體 -->
+            <rect x="148" y="42" width="136" height="140" rx="8" fill="#f8fafc" stroke="#475569" stroke-width="2.5" class="dark:fill-slate-800 dark:stroke-slate-500" />
+            <rect x="155" y="50" width="122" height="36" rx="4" fill="#e2e8f0" opacity="0.6" class="dark:fill-slate-700/60" />
+            <rect x="155" y="94" width="122" height="36" rx="4" fill="#e2e8f0" opacity="0.6" class="dark:fill-slate-700/60" />
+            <rect x="155" y="138" width="122" height="36" rx="4" fill="#e2e8f0" opacity="0.6" class="dark:fill-slate-700/60" />
+
+            <!-- 第一層藥瓶與藥盒 -->
+            <rect x="163" y="61" width="18" height="24" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="1.8" />
+            <rect x="166" y="56" width="12" height="5" rx="1.5" fill="#f8fafc" stroke="#0369a1" stroke-width="1.5" />
+            <rect x="167" y="68" width="10" height="8" rx="1" fill="#ffffff" />
+
+            <rect x="188" y="65" width="28" height="20" rx="2.5" fill="#34d399" stroke="#047857" stroke-width="1.8" />
+            <path d="M198 75H206M202 71V79" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
+
+            <rect x="223" y="59" width="16" height="26" rx="3" fill="#fbbf24" stroke="#b45309" stroke-width="1.8" />
+            <rect x="226" y="54" width="10" height="5" rx="1.5" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+
+            <rect x="245" y="63" width="24" height="22" rx="2.5" fill="#a78bfa" stroke="#5b21b6" stroke-width="1.8" />
+            <line x1="250" y1="71" x2="264" y2="71" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />
+            <line x1="250" y1="76" x2="260" y2="76" stroke="#ede9fe" stroke-width="2" stroke-linecap="round" />
+
+            <!-- 第二層近效期藥品（紅黃標籤） -->
+            <rect x="162" y="106" width="24" height="23" rx="3" fill="#fb7185" stroke="#be123c" stroke-width="1.8" />
+            <rect x="166" y="112" width="16" height="8" rx="1.5" fill="#fff1f2" />
+            <circle cx="174" cy="116" r="2" fill="#e11d48" />
+
+            <rect x="193" y="103" width="18" height="26" rx="3" fill="#fcd34d" stroke="#b45309" stroke-width="1.8" />
+            <rect x="196" y="98" width="12" height="5" rx="1.5" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" />
+
+            <rect x="218" y="108" width="28" height="21" rx="2.5" fill="#60a5fa" stroke="#1d4ed8" stroke-width="1.8" />
+            <rect x="223" y="114" width="18" height="7" rx="1" fill="#eff6ff" />
+
+            <rect x="252" y="104" width="18" height="25" rx="3" fill="#2dd4bf" stroke="#0f766e" stroke-width="1.8" />
+            <rect x="255" y="99" width="12" height="5" rx="1.5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5" />
+
+            <!-- 第三層輸液瓶/針劑盒 -->
+            <rect x="165" y="147" width="32" height="26" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1.8" />
+            <rect x="171" y="154" width="20" height="10" rx="1.5" fill="#ffffff" />
+            <rect x="205" y="150" width="26" height="23" rx="3" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.8" />
+            <rect x="239" y="148" width="28" height="25" rx="3" fill="#86efac" stroke="#15803d" stroke-width="1.8" />
+
+            <!-- 跳出的效期檢查小標籤 -->
+            <g class="anim-tag-1">
+              <rect x="156" y="22" width="36" height="16" rx="5" fill="#ef4444" />
+              <text x="174" y="33" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace">EXP!</text>
+            </g>
+            <g class="anim-tag-2">
+              <rect x="200" y="18" width="38" height="16" rx="5" fill="#f59e0b" />
+              <text x="219" y="29" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace">90天</text>
+            </g>
+            <g class="anim-tag-3">
+              <rect x="245" y="22" width="32" height="16" rx="5" fill="#10b981" />
+              <text x="261" y="33" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="JetBrains Mono, monospace">OK ✓</text>
+            </g>
+          </g>
+
+          <!-- 左側：卡通 Q 版藥師 -->
+          <g id="cartoonPharmacist" class="anim-pharm-bob">
+            <!-- 身體與白袍 -->
+            <path d="M56 124C56 112 66 105 82 105H92C108 105 118 112 118 124L122 178C122 181 119.5 183 116.5 183H57.5C54.5 183 52 181 52 178L56 124Z" fill="#ffffff" stroke="#334155" stroke-width="2.6" />
+            <!-- 內搭臨床藍綠領口與衣領 -->
+            <path d="M76 105L87 126L98 105H76Z" fill="#0d9488" />
+            <path d="M72 106L84 127L76 130L66 112Z" fill="#e2e8f0" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M102 106L90 127L98 130L108 112Z" fill="#e2e8f0" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" />
+            <!-- 白袍口袋與藥局十字徽章 -->
+            <rect x="62" y="138" width="18" height="16" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6" />
+            <path d="M71 142V150M67 146H75" stroke="#0d9488" stroke-width="2.4" stroke-linecap="round" />
+            <!-- 識別證名牌 -->
+            <rect x="94" y="134" width="15" height="10" rx="2" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+            <line x1="97" y1="139" x2="106" y2="139" stroke="#0284c7" stroke-width="1.6" stroke-linecap="round" />
+
+            <!-- 頭部與髮型 -->
+            <circle cx="87" cy="76" r="28" fill="#fde6d2" stroke="#334155" stroke-width="2.6" />
+            <!-- 頭髮 -->
+            <path d="M59 73C59 54 71 44 88 44C104 44 115 54 115 72C110 64 102 60 93 60C82 60 72 64 59 73Z" fill="#334155" stroke="#1e293b" stroke-width="2" />
+            <!-- 藥師小帽/髮飾徽章 -->
+            <rect x="74" y="38" width="26" height="10" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="2" />
+            <path d="M87 40.5V45.5M84.5 43H89.5" stroke="#0d9488" stroke-width="2" stroke-linecap="round" />
+
+            <!-- 圓框眼鏡與眨眼大眼睛 -->
+            <g class="anim-eye-blink">
+              <circle cx="77" cy="77" r="3.4" fill="#1e293b" />
+              <circle cx="78.2" cy="75.8" r="1.1" fill="#ffffff" />
+              <circle cx="97" cy="77" r="3.4" fill="#1e293b" />
+              <circle cx="98.2" cy="75.8" r="1.1" fill="#ffffff" />
+            </g>
+            <circle cx="77" cy="77" r="8" stroke="#0284c7" stroke-width="2" fill="rgba(224,242,254,0.22)" />
+            <circle cx="97" cy="77" r="8" stroke="#0284c7" stroke-width="2" fill="rgba(224,242,254,0.22)" />
+            <line x1="85" y1="77" x2="89" y2="77" stroke="#0284c7" stroke-width="2" />
+
+            <!-- 腮紅與微笑 -->
+            <ellipse cx="67" cy="84" rx="4" ry="2.2" fill="#fda4af" opacity="0.7" />
+            <ellipse cx="107" cy="84" rx="4" ry="2.2" fill="#fda4af" opacity="0.7" />
+            <path d="M81 88C84 91.5 90 91.5 93 88" stroke="#334155" stroke-width="2.2" stroke-linecap="round" />
+
+            <!-- 左手拿近效期巡檢板 -->
+            <rect x="38" y="130" width="20" height="26" rx="3" fill="#fef08a" stroke="#ca8a04" stroke-width="2" transform="rotate(-10 48 143)" />
+            <line x1="43" y1="138" x2="53" y2="136" stroke="#a16207" stroke-width="1.6" stroke-linecap="round" />
+            <line x1="44" y1="143" x2="54" y2="141" stroke="#a16207" stroke-width="1.6" stroke-linecap="round" />
+            <line x1="45" y1="148" x2="52" y2="147" stroke="#a16207" stroke-width="1.6" stroke-linecap="round" />
+            <circle cx="52" cy="148" r="6" fill="#fde6d2" stroke="#334155" stroke-width="2.2" />
+
+            <!-- 右手拿著放大鏡來回掃描藥架 -->
+            <g class="anim-magnifier">
+              <path d="M110 124L132 114" stroke="#334155" stroke-width="7" stroke-linecap="round" />
+              <path d="M110 124L132 114" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" />
+              <circle cx="134" cy="113" r="6.2" fill="#fde6d2" stroke="#334155" stroke-width="2.2" />
+              <!-- 放大鏡握把與鏡片 -->
+              <line x1="138" y1="111" x2="152" y2="104" stroke="#0f172a" stroke-width="4.5" stroke-linecap="round" />
+              <circle cx="166" cy="97" r="17" fill="rgba(56, 189, 248, 0.25)" stroke="#0284c7" stroke-width="4" />
+              <path d="M157 90C160 86 166 85 170 87" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 動態標題與狀態 -->
+      <div class="mt-2 space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800">
+          <span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span>
+          <span>雲端藥庫同步中</span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">小藥師正在核對雲端近效期資料…</h2>
+        <p id="cloudLoadingStageText" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">正在敲門連線 Google 雲端試算表</p>
+      </div>
+
+      <!-- 膠囊造型進度條 -->
+      <div class="mt-5 max-w-md mx-auto">
+        <div class="flex items-center justify-between text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+          <span id="cloudLoadingStepBadge">步驟 1 / 3</span>
+          <span id="cloudLoadingPercent" class="text-sky-600 dark:text-sky-400">15%</span>
+        </div>
+        <div class="w-full h-4 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 overflow-hidden shadow-inner">
+          <div id="cloudLoadingBar" class="h-full rounded-full bg-gradient-to-r from-sky-500 via-teal-500 to-emerald-500 progress-candy transition-all duration-300 ease-out" style="width: 15%;"></div>
+        </div>
+        <div class="mt-4 flex items-center justify-center">
+          <button id="btnSkipCloudLoad" type="button" class="text-[11px] text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 underline underline-offset-2 transition cursor-pointer">
+            略過雲端等待，直接手動匯入本機檔案
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 初次使用空狀態引導卡片 (確定本機與雲端皆無資料時才顯示) -->
     <section id="emptyWelcomeCard" class="no-print hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-clinical p-6 sm:p-10 text-center max-w-3xl mx-auto my-6">
       <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-500/15 to-teal-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center mx-auto mb-4">
         <i data-lucide="file-spreadsheet" class="w-8 h-8"></i>
@@ -216,7 +490,7 @@
     </section>
 
     <!-- 儀表板主介面 (有資料時顯示) -->
-    <div id="dashboardContent" class="space-y-4">
+    <div id="dashboardContent" class="hidden space-y-4">
 
       <!-- KPI 互動統計卡片 (點擊即可直接切換篩選！) -->
       <section class="no-print grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
@@ -352,18 +626,18 @@
         </div>
       </section>
 
-      <!-- 主資料表格 -->
-      <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-clinical overflow-hidden">
+      <!-- 主資料表格（專業直角無圓角邊框，專注閱讀資料） -->
+      <section id="resultTableSection" class="clinical-table-shell bg-white dark:bg-slate-900 rounded-none border border-slate-300 dark:border-slate-700 overflow-hidden">
         <!-- 表格資訊條 -->
-        <div class="no-print px-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div class="no-print px-4 py-2.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-300 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
           <div class="flex items-center gap-2 flex-wrap">
-            <span>目前顯示 <b id="tableShowingCount" class="text-slate-800 dark:text-slate-100 font-mono">0</b> 筆</span>
-            <span id="activeFilterHint" class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-semibold"></span>
+            <span>目前顯示 <b id="tableShowingCount" class="text-slate-900 dark:text-slate-100 font-mono">0</b> 筆</span>
+            <span id="activeFilterHint" class="px-2 py-0.5 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-semibold border border-sky-200/80 dark:border-sky-800/60"></span>
             <span id="excludedSummaryHint" class="hidden text-[11px] text-slate-400"></span>
           </div>
           <div class="flex items-center gap-2">
             <span class="text-[11px]">排序：</span>
-            <select id="selectSort" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none">
+            <select id="selectSort" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-none px-2 py-1 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none">
               <option value="expiry_asc">有效日期（由近到遠）</option>
               <option value="expiry_desc">有效日期（由遠到近）</option>
               <option value="code_asc">藥碼（A → Z）</option>
@@ -374,7 +648,7 @@
         </div>
 
         <div id="tableScrollWrap" class="overflow-x-auto max-h-[65vh] clinical-scrollbar">
-          <table class="w-full text-left border-collapse">
+          <table class="clinical-data-table w-full text-left border-collapse">
             <thead class="sticky top-0 z-10 bg-slate-800 dark:bg-slate-950 text-white text-xs font-bold tracking-wide">
               <tr>
                 <th class="no-print py-3 px-3 w-9 text-center">
@@ -894,6 +1168,8 @@
       excludedCount: 0,
     },
     cloudPushTimer: null,
+    isInitialCloudLoading: true,
+    cloudLoadSkipped: false,
   };
 
   // ===========================================================================
@@ -1098,6 +1374,26 @@
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function formatLogDate(val, shortOnly = false) {
+    if (!val) return '';
+    const s = String(val).trim();
+    const isoMatch = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+    if (isoMatch) {
+      const y = isoMatch[1];
+      const m = isoMatch[2].padStart(2, '0');
+      const d = isoMatch[3].padStart(2, '0');
+      return shortOnly ? `${m}-${d}` : `${y}-${m}-${d}`;
+    }
+    const dt = new Date(s);
+    if (!Number.isNaN(dt.getTime())) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return shortOnly ? `${m}-${d}` : `${y}-${m}-${d}`;
+    }
+    return shortOnly ? s.slice(0, 10) : s;
   }
 
   function diffDaysFromToday(ymd) {
@@ -1719,12 +2015,22 @@
   // ===========================================================================
   function renderHeaderAndKpis() {
     const hasData = state.expiryRows.length > 0;
-    document.getElementById('emptyWelcomeCard').classList.toggle('hidden', hasData);
-    document.getElementById('dashboardContent').classList.toggle('hidden', !hasData);
+    const loadingEl = document.getElementById('cloudLoadingScreen');
+    if (state.isInitialCloudLoading) {
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      document.getElementById('emptyWelcomeCard').classList.add('hidden');
+      document.getElementById('dashboardContent').classList.add('hidden');
+    } else {
+      if (loadingEl) loadingEl.classList.add('hidden');
+      document.getElementById('emptyWelcomeCard').classList.toggle('hidden', hasData);
+      document.getElementById('dashboardContent').classList.toggle('hidden', !hasData);
+    }
 
     // Header 狀態摘要
     const headerStatus = document.getElementById('headerDataStatus');
-    if (!hasData) {
+    if (state.isInitialCloudLoading) {
+      headerStatus.innerHTML = '<span>正在同步 Google 雲端藥品資料庫，請稍候…</span>';
+    } else if (!hasData) {
       headerStatus.innerHTML = '<span>尚未匯入效期資料 · 請點擊右上角「匯入 Excel」</span>';
     } else {
       const expTime = state.meta.expiryReportDate || (state.meta.expiryUploadedAt ? state.meta.expiryUploadedAt.slice(0, 10) : '');
@@ -1896,8 +2202,8 @@
         : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:border-emerald-500 hover:text-emerald-600';
 
       const noteMeta = [];
-      if (log.labeledAt) noteMeta.push(`貼:${log.labeledAt.slice(5)}`);
-      if (log.removedAt) noteMeta.push(`下:${log.removedAt.slice(5)}`);
+      if (log.labeledAt) noteMeta.push(`貼:${formatLogDate(log.labeledAt, true)}`);
+      if (log.removedAt) noteMeta.push(`下:${formatLogDate(log.removedAt, true)}`);
       if (log.operator) noteMeta.push(log.operator);
       const subMetaStr = noteMeta.length > 0 ? noteMeta.join(' · ') : '';
 
@@ -2124,8 +2430,8 @@
 
     document.getElementById('noteLabeled').checked = !!log.labeled;
     document.getElementById('noteRemoved').checked = !!log.removed;
-    document.getElementById('noteLabeledAt').textContent = log.labeledAt ? `貼標日：${log.labeledAt}` : '尚未貼標';
-    document.getElementById('noteRemovedAt').textContent = log.removedAt ? `下架日：${log.removedAt}` : '尚未下架';
+    document.getElementById('noteLabeledAt').textContent = log.labeledAt ? `貼標日：${formatLogDate(log.labeledAt)}` : '尚未貼標';
+    document.getElementById('noteRemovedAt').textContent = log.removedAt ? `下架日：${formatLogDate(log.removedAt)}` : '尚未下架';
     document.getElementById('noteText').value = log.note || '';
     document.getElementById('noteOperator').value = log.operator || state.settings.operatorName || '';
 
@@ -3087,18 +3393,106 @@
   }
 
   // ===========================================================================
-  // 16. 初始化啟動（開啟網頁即自動整理！）
+  // 16. 初始化啟動（含卡通藥師雲端載入動畫，開啟即自動整理！）
   // ===========================================================================
+  function createCloudLoader() {
+    const barEl = document.getElementById('cloudLoadingBar');
+    const pctEl = document.getElementById('cloudLoadingPercent');
+    const stageEl = document.getElementById('cloudLoadingStageText');
+    const stepEl = document.getElementById('cloudLoadingStepBadge');
+    let timer = null;
+    let currentPct = 15;
+
+    const stages = [
+      { pct: 24, step: '步驟 1 / 3', text: '正在敲門連線 Google 雲端藥庫…' },
+      { pct: 48, step: '步驟 2 / 3', text: '小藥師拿著放大鏡核對近效期批號…' },
+      { pct: 72, step: '步驟 2 / 3', text: '下載藥品基本檔與過濾排除清單…' },
+      { pct: 88, step: '步驟 3 / 3', text: '同步貼標與下架作業紀錄中…' },
+      { pct: 94, step: '步驟 3 / 3', text: '即將完成整理，再一下下就好…' },
+    ];
+
+    const setUI = (pct, step, text) => {
+      currentPct = Math.max(currentPct, pct);
+      if (barEl) barEl.style.width = `${currentPct}%`;
+      if (pctEl) pctEl.textContent = `${currentPct}%`;
+      if (stepEl && step) stepEl.textContent = step;
+      if (stageEl && text) stageEl.textContent = text;
+    };
+
+    return {
+      start() {
+        let idx = 0;
+        setUI(stages[0].pct, stages[0].step, stages[0].text);
+        timer = setInterval(() => {
+          idx++;
+          if (idx < stages.length) {
+            setUI(stages[idx].pct, stages[idx].step, stages[idx].text);
+          } else if (currentPct < 96) {
+            setUI(currentPct + 1, '步驟 3 / 3', '雲端資料量較大，努力整理中…');
+          }
+        }, 650);
+      },
+      async finish(foundCloudData) {
+        if (timer) { clearInterval(timer); timer = null; }
+        setUI(
+          100,
+          '完成 ✓',
+          foundCloudData ? '找到雲端資料！馬上為您呈現近效期清單' : '雲端目前尚無資料，準備開啟匯入畫面'
+        );
+        await new Promise((r) => setTimeout(r, 340));
+      },
+      stopImmediately() {
+        if (timer) { clearInterval(timer); timer = null; }
+      },
+    };
+  }
+
   async function init() {
     lucide.createIcons();
     bindEvents();
+
+    const loader = createCloudLoader();
+
+    // 允許使用者在網路受限或慢速時直接略過雲端等待
+    const skipBtn = document.getElementById('btnSkipCloudLoad');
+    if (skipBtn) {
+      skipBtn.onclick = () => {
+        state.cloudLoadSkipped = true;
+        state.isInitialCloudLoading = false;
+        loader.stopImmediately();
+        recomputeAndRender();
+      };
+    }
+
     await loadAllFromDB();
     syncSettingsUI();
-    recomputeAndRender();
 
-    // 若有設定 Google Sheets 且啟用自動同步，於背景自動拉取最新進度
-    if (state.settings.gasUrl && state.settings.gasAutoSync) {
-      pullFromCloud(true);
+    const hasLocalData = state.expiryRows.length > 0;
+    const canAutoPull = !!(state.settings.gasUrl && state.settings.gasAutoSync);
+
+    if (!hasLocalData && canAutoPull) {
+      // 本機無快取且已綁定雲端：顯示卡通藥師載入動畫，等待雲端同步完成再決定顯示清單或匯入引導
+      state.isInitialCloudLoading = true;
+      renderHeaderAndKpis();
+      loader.start();
+
+      try {
+        await pullFromCloud(true);
+      } finally {
+        if (!state.cloudLoadSkipped) {
+          await loader.finish(state.expiryRows.length > 0);
+          state.isInitialCloudLoading = false;
+          recomputeAndRender();
+        }
+      }
+    } else {
+      // 已有本機資料或未設定雲端：立刻進入主畫面（若有雲端則於背景靜默更新）
+      loader.stopImmediately();
+      state.isInitialCloudLoading = false;
+      recomputeAndRender();
+      if (canAutoPull) {
+        pullFromCloud(true);
+      }
     }
   }
 
