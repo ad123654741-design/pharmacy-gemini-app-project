@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>類固醇等效劑量轉換計算機 | 臨床藥學工具</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"Noto Sans TC"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            sage: {
+              50: '#f3f7f6',
+              100: '#e2ecea',
+              200: '#c5dad6',
+              300: '#9cbfba',
+              400: '#6f9e98',
+              500: '#4f827c',
+              600: '#3c6762',
+              700: '#325450',
+              800: '#2a4542',
+              900: '#243a38'
+            },
+            paper: {
+              light: '#f7f8f5',
+              card: '#ffffff',
+              dark: '#121618',
+              darkCard: '#1a2024'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --grid-line: rgba(79, 130, 124, 0.085);
+      --grid-size: 24px;
+    }
+    .dark {
+      --grid-line: rgba(156, 191, 186, 0.065);
+    }
+    .bg-grid-paper {
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: var(--grid-size) var(--grid-size);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.6;
+    }
+    .tab-panel {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.95rem center;
+      background-size: 1rem 1rem;
+      padding-right: 2.5rem !important;
+    }
+    .dark select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    select.select-compact {
+      background-position: right 0.55rem center;
+      background-size: 0.85rem 0.85rem;
+      padding-right: 1.85rem !important;
+    }
+    @media print {
+      @page {
+        margin: 10mm;
+      }
+      body {
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #111827 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body.print-sheet-only .tab-panel:not(#panel-reference) {
+        display: none !important;
+      }
+      body.print-sheet-only #panel-reference {
+        display: block !important;
+      }
+      body.print-sheet-only .hide-in-sheet-print {
+        display: none !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      main {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-paper-light dark:bg-paper-dark text-slate-800 dark:text-slate-100 bg-grid-paper font-sans antialiased transition-colors duration-200">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-700/70 bg-paper-light/90 dark:bg-paper-dark/90 backdrop-blur-md no-print">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-sage-600 dark:bg-sage-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-800 dark:text-slate-100 truncate">
+            類固醇等效劑量轉換
+          </h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block leading-tight">
+            Systemic Corticosteroid Equivalency &amp; Clinical Reference
+          </p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-slate-200/60 dark:bg-slate-800/80 p-1 rounded-xl" aria-label="主功能分頁">
+        <button type="button" data-tab="converter" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>劑量換算
+        </button>
+        <button type="button" data-tab="multi" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>合併負荷
+        </button>
+        <button type="button" data-tab="reference" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="table-2" class="w-3.5 h-3.5"></i>換算表與藥理
+        </button>
+        <button type="button" data-tab="pearls" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-3.5 h-3.5"></i>臨床筆記
+        </button>
+      </nav>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-print" title="列印目前頁面" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-sage-50 dark:hover:bg-slate-700 transition-colors">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+        </button>
+        <button type="button" id="btn-theme" title="切換深淺色主題" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-sage-50 dark:hover:bg-slate-700 transition-colors">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-only Header -->
+  <div class="hidden print:block max-w-5xl mx-auto px-4 pt-2 pb-3 border-b border-slate-300 mb-4">
+    <h1 class="text-lg font-bold text-slate-900">系統性類固醇等效劑量轉換紀錄</h1>
+    <p class="text-xs text-slate-600">僅供臨床藥學參考；換算係基於抗發炎（糖皮質素）效價，轉換時須同步評估礦物皮質素作用、半衰期與臨床病況。</p>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 pb-24 md:pb-12 space-y-5">
+
+    <!-- ==================== TAB 1: CONVERTER ==================== -->
+    <section id="panel-converter" class="tab-panel space-y-5">
+      <!-- Quick Clinical Presets -->
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sage-600 dark:text-sage-400"></i>常見情境：
+        </span>
+        <button type="button" data-preset="covid" class="preset-btn text-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-paper-darkCard hover:border-sage-400 dark:hover:border-sage-500 hover:bg-sage-50 dark:hover:bg-sage-900/30 transition-colors">
+          COVID-19 (Dexa 6mg QD → Pred)
+        </button>
+        <button type="button" data-preset="asthma" class="preset-btn text-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-paper-darkCard hover:border-sage-400 dark:hover:border-sage-500 hover:bg-sage-50 dark:hover:bg-sage-900/30 transition-colors">
+          急性發作 (Methylpred 40mg Q12H → Pred)
+        </button>
+        <button type="button" data-preset="shock" class="preset-btn text-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-paper-darkCard hover:border-sage-400 dark:hover:border-sage-500 hover:bg-sage-50 dark:hover:bg-sage-900/30 transition-colors">
+          敗血性休克 (Hydrocort 50mg Q6H → Pred)
+        </button>
+        <button type="button" data-preset="physio" class="preset-btn text-xs px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-paper-darkCard hover:border-sage-400 dark:hover:border-sage-500 hover:bg-sage-50 dark:hover:bg-sage-900/30 transition-colors">
+          生理補充 (Hydrocort 20mg QD → Pred)
+        </button>
+      </div>
+
+      <!-- Primary Conversion Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Source Card -->
+        <div class="lg:col-span-5 bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-5 flex flex-col justify-between print-card">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sage-700 dark:text-sage-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sage-500"></span>原始用藥 (From)
+              </span>
+              <span id="src-duration-badge" class="text-[11px] px-2 py-0.5 rounded-full font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
+            </div>
+
+            <!-- Quick Source Pills -->
+            <div class="flex flex-wrap gap-1.5 no-print" id="src-quick-pills">
+              <button type="button" data-quick-src="prednisolone" class="quick-src-btn text-xs px-2.5 py-1 rounded-lg border transition-colors">Prednisolone</button>
+              <button type="button" data-quick-src="methylprednisolone" class="quick-src-btn text-xs px-2.5 py-1 rounded-lg border transition-colors">Methylpred</button>
+              <button type="button" data-quick-src="dexamethasone" class="quick-src-btn text-xs px-2.5 py-1 rounded-lg border transition-colors">Dexamethasone</button>
+              <button type="button" data-quick-src="hydrocortisone" class="quick-src-btn text-xs px-2.5 py-1 rounded-lg border transition-colors">Hydrocortisone</button>
+            </div>
+
+            <!-- Drug Select -->
+            <div>
+              <label for="src-drug" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">選擇類固醇品項</label>
+              <select id="src-drug" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50/70 dark:bg-slate-800/80 px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500"></select>
+            </div>
+
+            <!-- Dose & Frequency -->
+            <div class="grid grid-cols-12 gap-3">
+              <div class="col-span-6">
+                <label for="src-dose" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">每次劑量 (mg)</label>
+                <div class="relative">
+                  <input id="src-dose" type="number" min="0" step="any" value="20" placeholder="0" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 pl-3 pr-10 py-2.5 text-base font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">mg</span>
+                </div>
+              </div>
+              <div class="col-span-6">
+                <label for="src-freq" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">給藥頻次</label>
+                <select id="src-freq" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50/70 dark:bg-slate-800/80 px-2.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Source Summary Footer -->
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-700/70 flex items-center justify-between text-xs">
+            <span class="text-slate-500 dark:text-slate-400">原始每日總劑量</span>
+            <span id="src-daily-readout" class="font-mono font-semibold text-sm text-slate-800 dark:text-slate-100">20 mg / day</span>
+          </div>
+        </div>
+
+        <!-- Swap Button Column -->
+        <div class="lg:col-span-2 flex items-center justify-center no-print">
+          <button type="button" id="btn-swap" title="互換來源與目標藥物" class="group flex items-center gap-1.5 lg:flex-col px-4 py-2.5 lg:p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-paper-darkCard hover:bg-sage-50 dark:hover:bg-sage-900/30 hover:border-sage-400 dark:hover:border-sage-500 shadow-sm transition-all active:scale-95">
+            <i data-lucide="arrow-left-right" class="w-5 h-5 text-sage-600 dark:text-sage-400 group-hover:rotate-180 transition-transform duration-300"></i>
+            <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">互換</span>
+          </button>
+        </div>
+
+        <!-- Target Card -->
+        <div class="lg:col-span-5 bg-sage-50/70 dark:bg-sage-900/20 rounded-2xl border border-sage-200/90 dark:border-sage-700/60 shadow-sm p-5 flex flex-col justify-between print-card">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-sage-800 dark:text-sage-300 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sage-600 dark:bg-sage-400"></span>目標轉換 (To)
+              </span>
+              <span id="tgt-duration-badge" class="text-[11px] px-2 py-0.5 rounded-full font-medium bg-white/80 dark:bg-slate-800/80 text-sage-700 dark:text-sage-300"></span>
+            </div>
+
+            <div class="grid grid-cols-12 gap-2.5">
+              <div class="col-span-12 sm:col-span-7">
+                <label for="tgt-drug" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">目標類固醇品項</label>
+                <select id="tgt-drug" class="w-full rounded-xl border border-sage-300/80 dark:border-sage-700 bg-white dark:bg-slate-800 pl-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500"></select>
+              </div>
+              <div class="col-span-12 sm:col-span-5">
+                <label for="tgt-freq" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">目標頻次</label>
+                <select id="tgt-freq" class="w-full rounded-xl border border-sage-300/80 dark:border-sage-700 bg-white dark:bg-slate-800 pl-2.5 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-sage-500/40 focus:border-sage-500"></select>
+              </div>
+            </div>
+
+            <!-- Main Result Display -->
+            <div class="bg-white/95 dark:bg-paper-darkCard rounded-xl p-4 border border-sage-200/80 dark:border-slate-700/80 space-y-2">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-xs text-slate-500 dark:text-slate-400" id="tgt-main-label">建議每次劑量</span>
+                <span id="dose-intensity-badge" class="text-[11px] px-2 py-0.5 rounded-full font-medium"></span>
+              </div>
+              <div class="flex items-baseline gap-2 flex-wrap">
+                <span id="tgt-single-readout" class="text-3xl font-mono font-bold text-sage-700 dark:text-sage-300 tracking-tight">3</span>
+                <span class="text-sm font-medium text-slate-600 dark:text-slate-300" id="tgt-unit-readout">mg / 次 (QD)</span>
+              </div>
+              <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100 dark:border-slate-700/70">
+                <span class="text-slate-500 dark:text-slate-400">目標每日等效總量</span>
+                <span id="tgt-daily-readout" class="font-mono font-semibold text-slate-700 dark:text-slate-200">3 mg / day</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formula & Copy Action -->
+          <div class="mt-4 pt-3 border-t border-sage-200/60 dark:border-sage-800/50 flex flex-wrap items-center justify-between gap-2">
+            <code id="formula-readout" class="text-[11px] font-mono text-slate-600 dark:text-slate-400 bg-white/70 dark:bg-slate-800/70 px-2 py-1 rounded-md">
+              20 × (0.75 ÷ 5) = 3 mg
+            </code>
+            <button type="button" id="btn-copy-summary" class="no-print inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 dark:bg-sage-500 dark:hover:bg-sage-600 text-white transition-colors shadow-sm">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>複製換算摘要
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Clinical Alerts -->
+      <div id="clinical-alerts-container" class="space-y-2.5"></div>
+
+      <!-- Dose Intensity Scale Bar -->
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 shadow-sm print-card">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <i data-lucide="activity" class="w-4 h-4 text-sage-600 dark:text-sage-400"></i>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">每日劑量強度定位（以 Prednisone 等效量評估）</span>
+          </div>
+          <span id="pred-eq-summary" class="text-xs font-mono font-semibold text-sage-700 dark:text-sage-300">
+            Prednisone eq: 20 mg/day · Hydrocortisone eq: 80 mg/day
+          </span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+          <div id="tier-physio" class="rounded-lg py-1.5 px-2 border transition-all">
+            <div class="font-semibold">生理補充</div>
+            <div class="text-[10px] opacity-80">≤ 7.5 mg/day</div>
+          </div>
+          <div id="tier-mod" class="rounded-lg py-1.5 px-2 border transition-all">
+            <div class="font-semibold">中低藥理劑量</div>
+            <div class="text-[10px] opacity-80">7.5–30 mg/day</div>
+          </div>
+          <div id="tier-high" class="rounded-lg py-1.5 px-2 border transition-all">
+            <div class="font-semibold">高劑量治療</div>
+            <div class="text-[10px] opacity-80">30–100 mg/day</div>
+          </div>
+          <div id="tier-pulse" class="rounded-lg py-1.5 px-2 border transition-all">
+            <div class="font-semibold">脈衝 / 極高劑量</div>
+            <div class="text-[10px] opacity-80">&gt; 100 mg/day</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All 8 Steroids Live Equivalency Grid -->
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden print-card">
+        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">全品項即時等效總覽</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">點選任一品項卡片可直接設為目標轉換藥物（數值為每日等效總劑量）</p>
+          </div>
+          <span class="text-[11px] text-slate-400 font-mono">Anti-inflammatory Basis</span>
+        </div>
+        <div id="all-equiv-grid" class="p-4 grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MULTI-DRUG SUM ==================== -->
+    <section id="panel-multi" class="tab-panel hidden space-y-5">
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-5 space-y-4 print-card">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-sage-600 dark:text-sage-400"></i>
+              合併多品項類固醇總負荷計算
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              適用於急診轉病房、IV 轉 PO 交接日，或同時併服多種系統性類固醇時之總劑量加總換算。
+            </p>
+          </div>
+          <div class="flex items-center gap-2 no-print">
+            <button type="button" id="btn-multi-add" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white transition-colors">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>新增品項
+            </button>
+            <button type="button" id="btn-multi-reset" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>重設範例
+            </button>
+          </div>
+        </div>
+
+        <!-- Rows Container -->
+        <div id="multi-rows-container" class="space-y-2.5"></div>
+
+        <!-- Combined Output -->
+        <div class="rounded-2xl bg-sage-50/80 dark:bg-sage-900/20 border border-sage-200/80 dark:border-sage-800/60 p-4 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white/90 dark:bg-paper-darkCard rounded-xl p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">總 Prednisone 等效劑量</div>
+              <div id="multi-pred-total" class="text-2xl font-mono font-bold text-sage-700 dark:text-sage-300 mt-0.5">0 mg/day</div>
+            </div>
+            <div class="bg-white/90 dark:bg-paper-darkCard rounded-xl p-3.5 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">總 Hydrocortisone 等效劑量</div>
+              <div id="multi-hydro-total" class="text-2xl font-mono font-bold text-slate-700 dark:text-slate-200 mt-0.5">0 mg/day</div>
+            </div>
+            <div class="bg-white/90 dark:bg-paper-darkCard rounded-xl p-3.5 border border-sage-300/80 dark:border-sage-700/80">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label for="multi-target-drug" class="text-[11px] text-slate-500 dark:text-slate-400">換算為單一目標藥</label>
+                <select id="multi-target-drug" class="select-compact text-[11px] font-medium rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 pl-2 py-0.5"></select>
+              </div>
+              <div id="multi-target-total" class="text-2xl font-mono font-bold text-sage-700 dark:text-sage-300">0 mg/day</div>
+            </div>
+          </div>
+
+          <!-- Contribution Stacked Bar -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>各品項糖皮質素負荷占比</span>
+              <button type="button" id="btn-multi-copy" class="no-print text-sage-700 dark:text-sage-300 hover:underline font-medium flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>複製合併負荷摘要
+              </button>
+            </div>
+            <div id="multi-stacked-bar" class="h-3 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex"></div>
+            <div id="multi-bar-legend" class="flex flex-wrap gap-3 text-[11px] text-slate-600 dark:text-slate-300 pt-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: PHARMACOLOGY REFERENCE ==================== -->
+    <section id="panel-reference" class="tab-panel hidden space-y-5">
+      <!-- Printable Dose Conversion Matrix Card -->
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden print-card">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <i data-lucide="table-2" class="w-4 h-4 text-sage-600 dark:text-sage-400"></i>
+              常用劑量等效換算速查表（列印 / 背誦用）
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              以抗發炎效價為基準，粗體列為標準等效基準劑量（Hydrocortisone 20 mg = Prednisolone 5 mg）
+            </p>
+          </div>
+          <button type="button" id="btn-print-sheet" class="no-print inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 dark:bg-sage-500 dark:hover:bg-sage-600 text-white transition-colors shadow-sm">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>列印速查換算表
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse text-xs">
+            <thead>
+              <tr class="bg-sage-50/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-2.5 px-3 text-left font-bold whitespace-nowrap">Prednisone /<br class="sm:hidden"> Prednisolone</th>
+                <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Hydrocortisone</th>
+                <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Cortisone</th>
+                <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Methylpred.</th>
+                <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Triamcinolone</th>
+                <th class="py-2.5 px-2.5 font-semibold whitespace-nowrap">Dexamethasone</th>
+                <th class="py-2.5 px-3 font-semibold whitespace-nowrap">Betamethasone</th>
+              </tr>
+            </thead>
+            <tbody id="dose-matrix-body" class="divide-y divide-slate-100 dark:divide-slate-700/60 font-mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Chart Card -->
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm p-5 space-y-4 print-card hide-in-sheet-print">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 dark:text-slate-100">效價與等效劑量視覺比較</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">以 Hydrocortisone = 1（20 mg）為基準之相對藥理特性</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 no-print" id="chart-metric-group">
+            <button type="button" data-metric="gc" class="metric-btn text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors">抗發炎效價 (GC)</button>
+            <button type="button" data-metric="mc" class="metric-btn text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors">礦物皮質素 (MC)</button>
+            <button type="button" data-metric="equiv" class="metric-btn text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors">等效劑量 (mg)</button>
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="potency-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Full Comparison Table -->
+      <div class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 shadow-sm overflow-hidden print-card">
+        <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-sm font-bold text-slate-800 dark:text-slate-100">系統性類固醇藥理參數對照表</h3>
+          <div class="flex flex-wrap gap-1.5 no-print" id="duration-filter-group">
+            <button type="button" data-duration="all" class="dur-btn text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors">全部 (8)</button>
+            <button type="button" data-duration="short" class="dur-btn text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors">短效 8–12h</button>
+            <button type="button" data-duration="intermediate" class="dur-btn text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors">中效 12–36h</button>
+            <button type="button" data-duration="long" class="dur-btn text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors">長效 36–72h</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50/90 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-3 px-4 font-semibold">藥品名稱</th>
+                <th class="py-3 px-3 font-semibold text-right">等效劑量</th>
+                <th class="py-3 px-3 font-semibold text-right">抗發炎 (GC)</th>
+                <th class="py-3 px-3 font-semibold text-right">留鈉 (MC)</th>
+                <th class="py-3 px-3 font-semibold">生理半衰期</th>
+                <th class="py-3 px-3 font-semibold">血漿 t½</th>
+                <th class="py-3 px-4 font-semibold">常用途徑</th>
+              </tr>
+            </thead>
+            <tbody id="ref-table-body" class="divide-y divide-slate-100 dark:divide-slate-700/60"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fludrocortisone Mineralocorticoid Box -->
+      <div class="rounded-2xl border border-amber-200/90 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/25 p-4 sm:p-5 print-card">
+        <div class="flex items-start gap-3">
+          <div class="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 shrink-0">
+            <i data-lucide="droplets" class="w-4 h-4"></i>
+          </div>
+          <div class="space-y-1.5 text-xs sm:text-sm">
+            <h3 class="font-bold text-amber-900 dark:text-amber-200">礦物皮質素（Fludrocortisone）補充對照</h3>
+            <p class="text-amber-900/85 dark:text-amber-100/80 leading-relaxed">
+              Fludrocortisone 主要作為礦物皮質素（留鈉排鉀效價約為 Hydrocortisone 的 125–250 倍），一般不列入糖皮質素抗發炎換算。根據 MDCalc 臨床對照，提供相當於 <strong>Fludrocortisone 0.1 mg</strong> 礦物皮質素效應的糖皮質素劑量約為：
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <span class="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-800/80 border border-amber-200 dark:border-amber-800/50 font-mono text-xs font-semibold text-amber-900 dark:text-amber-200">Hydrocortisone 20 mg</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-800/80 border border-amber-200 dark:border-amber-800/50 font-mono text-xs font-semibold text-amber-900 dark:text-amber-200">Cortisone 25 mg</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-800/80 border border-amber-200 dark:border-amber-800/50 font-mono text-xs font-semibold text-amber-900 dark:text-amber-200">Prednisone / Prednisolone 50 mg</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CLINICAL PEARLS ==================== -->
+    <section id="panel-pearls" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <article class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-sm space-y-2.5 print-card">
+          <div class="flex items-center gap-2 text-sage-700 dark:text-sage-400">
+            <i data-lucide="shield-alert" class="w-4 h-4"></i>
+            <h3 class="text-sm font-bold">轉換黃金原則 (The Golden Rule)</h3>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            等效劑量表僅反映<strong>抗發炎（糖皮質素）效價</strong>，並不保證相等的礦物皮質素（留鈉水腫）、免疫抑制或 HPA 軸抑制作用。例如將 Hydrocortisone 轉換為 Dexamethasone 時，腎上腺功能不全患者可能因失去礦物皮質素作用而發生低血鈉或低血壓，須評估是否併加 Fludrocortisone。
+          </p>
+        </article>
+
+        <article class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-sm space-y-2.5 print-card">
+          <div class="flex items-center gap-2 text-sage-700 dark:text-sage-400">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <h3 class="text-sm font-bold">作用時間與給藥頻次建議</h3>
+          </div>
+          <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>短效 (8–12 hr)</strong>：Hydrocortisone、Cortisone — 建議分 2–3 次給藥（生理補充常採晨間 2/3、午後 1/3 模擬皮質醇晝夜節律）。</li>
+            <li><strong>中效 (12–36 hr)</strong>：Prednisone、Prednisolone、Methylprednisolone、Triamcinolone — 多採 QD 或 BID；長期治療採隔日療法 (QOD) 可減輕 HPA 軸抑制。</li>
+            <li><strong>長效 (36–72 hr)</strong>：Dexamethasone、Betamethasone — 多採 QD 給藥即可，強效抗發炎但對 HPA 軸抑制最持久。</li>
+          </ul>
+        </article>
+
+        <article class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-sm space-y-2.5 print-card">
+          <div class="flex items-center gap-2 text-sage-700 dark:text-sage-400">
+            <i data-lucide="stethoscope" class="w-4 h-4"></i>
+            <h3 class="text-sm font-bold">特殊族群選藥考量</h3>
+          </div>
+          <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>嚴重肝功能不全 / 肝硬化</strong>：Prednisone 與 Cortisone 為前驅藥，須經肝臟活化；建議優先改用活性態藥物（Prednisolone、Methylprednisolone、Hydrocortisone 或 Dexamethasone）。</li>
+            <li><strong>懷孕母體治療</strong>：優先選擇 Prednisone 或 Prednisolone（易被胎盤 11β-HSD2 代謝去活化，減少胎兒暴露）。</li>
+            <li><strong>產前促進胎兒肺成熟</strong>：使用 Betamethasone 或 Dexamethasone（較不易被胎盤代謝，可有效通過胎盤）。</li>
+          </ul>
+        </article>
+
+        <article class="bg-white/95 dark:bg-paper-darkCard rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-5 shadow-sm space-y-2.5 print-card">
+          <div class="flex items-center gap-2 text-sage-700 dark:text-sage-400">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+            <h3 class="text-sm font-bold">常見病房快速換算口訣</h3>
+          </div>
+          <ul class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1.5 list-disc pl-4 leading-relaxed">
+            <li><strong>IV Methylpred → PO Prednisolone</strong>：4 mg IV ≈ 5 mg PO（1 : 1.25，生體可用率接近 100%）。</li>
+            <li><strong>Dexamethasone 6 mg</strong> ≈ Prednisolone 40 mg（常見 COVID-19 重症轉換基準）。</li>
+            <li><strong>Hydrocortisone 50 mg Q6H (200 mg/day)</strong> ≈ Prednisolone 50 mg QD（4 : 1 換算）。</li>
+            <li><strong>內生性皮質醇生理分泌量</strong>：約相當於 Hydrocortisone 15–25 mg/day（Prednisone 3.75–6.25 mg/day）。</li>
+          </ul>
+        </article>
+      </div>
+
+      <p class="text-[11px] text-slate-400 dark:text-slate-500 text-center pt-2">
+        資料參考：MDCalc Steroid Conversion Calculator、Endotext (NCBI Bookshelf) Glucocorticoid Equivalencies、ClinCalc。各文獻就 Betamethasone (0.6–0.75 mg) 與微弱礦物皮質素數值略有差異，本工具採臨床主流基準（Betamethasone 0.6 mg、Dexamethasone 0.75 mg）。
+      </p>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-200 dark:border-slate-700/80 bg-paper-light/95 dark:bg-paper-dark/95 backdrop-blur-md no-print" aria-label="行動版底部導覽">
+    <div class="grid grid-cols-4 h-16">
+      <button type="button" data-tab="converter" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+        <span>換算</span>
+      </button>
+      <button type="button" data-tab="multi" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <i data-lucide="layers" class="w-4 h-4"></i>
+        <span>合併</span>
+      </button>
+      <button type="button" data-tab="reference" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <i data-lucide="table-2" class="w-4 h-4"></i>
+        <span>換算表</span>
+      </button>
+      <button type="button" data-tab="pearls" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors">
+        <i data-lucide="book-open" class="w-4 h-4"></i>
+        <span>筆記</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 no-print">
+    <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-medium shadow-lg">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600"></i>
+      <span id="toast-msg">已複製到剪貼簿</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ==================== GROUNDED CLINICAL DATASET ====================
+      const STEROIDS = [
+        {
+          id: 'hydrocortisone',
+          name: 'Hydrocortisone',
+          equiv: 20,
+          gc: 1,
+          mc: 1,
+          duration: 'short',
+          durationLabel: '短效 8–12 hr',
+          plasmaHalfLife: '90 min',
+          route: 'IV / PO',
+          prodrug: false,
+          note: '最接近內生性皮質醇，具顯著礦物皮質素作用；生理補充約 15–25 mg/day。'
+        },
+        {
+          id: 'cortisone',
+          name: 'Cortisone',
+          equiv: 25,
+          gc: 0.8,
+          mc: 0.8,
+          duration: 'short',
+          durationLabel: '短效 8–12 hr',
+          plasmaHalfLife: '80–118 min',
+          route: 'PO',
+          prodrug: true,
+          note: '前驅藥，須經肝臟轉化為 Hydrocortisone；嚴重肝病避免使用。'
+        },
+        {
+          id: 'prednisone',
+          name: 'Prednisone',
+          equiv: 5,
+          gc: 4,
+          mc: 0.6,
+          duration: 'intermediate',
+          durationLabel: '中效 12–36 hr',
+          plasmaHalfLife: '60 min',
+          route: 'PO',
+          prodrug: true,
+          note: '前驅藥，須經肝臟轉化為 Prednisolone；肝衰竭優先選用 Prednisolone。'
+        },
+        {
+          id: 'prednisolone',
+          name: 'Prednisolone',
+          equiv: 5,
+          gc: 4,
+          mc: 0.6,
+          duration: 'intermediate',
+          durationLabel: '中效 12–36 hr',
+          plasmaHalfLife: '115–200 min',
+          route: 'PO',
+          prodrug: false,
+          note: '活性態藥物，與 Prednisone 1:1 互換；懷孕期母體抗發炎治療首選。'
+        },
+        {
+          id: 'methylprednisolone',
+          name: 'Methylprednisolone',
+          equiv: 4,
+          gc: 5,
+          mc: 0.25,
+          duration: 'intermediate',
+          durationLabel: '中效 12–36 hr',
+          plasmaHalfLife: '180 min',
+          route: 'IV / PO',
+          prodrug: false,
+          note: '抗發炎效價高且留鈉作用極低；4 mg IV ≈ 5 mg PO Prednisolone。'
+        },
+        {
+          id: 'triamcinolone',
+          name: 'Triamcinolone',
+          equiv: 4,
+          gc: 5,
+          mc: 0,
+          duration: 'intermediate',
+          durationLabel: '中效 12–36 hr',
+          plasmaHalfLife: '30 min',
+          route: 'IV / IM / PO',
+          prodrug: false,
+          note: '無顯著礦物皮質素作用；常用於關節內注射或局部處置。'
+        },
+        {
+          id: 'dexamethasone',
+          name: 'Dexamethasone',
+          equiv: 0.75,
+          gc: 26.7,
+          gcDisplay: '25–30',
+          mc: 0,
+          duration: 'long',
+          durationLabel: '長效 36–72 hr',
+          plasmaHalfLife: '200 min',
+          route: 'IV / PO',
+          prodrug: false,
+          note: '強效長效且無留鈉作用；6 mg ≈ Prednisolone 40 mg，HPA 軸抑制強。'
+        },
+        {
+          id: 'betamethasone',
+          name: 'Betamethasone',
+          equiv: 0.6,
+          gc: 33.3,
+          gcDisplay: '25–30',
+          mc: 0,
+          duration: 'long',
+          durationLabel: '長效 36–72 hr',
+          plasmaHalfLife: '300 min',
+          route: 'IV / IM / PO',
+          prodrug: false,
+          note: '強效長效無留鈉作用；可通過胎盤，常用於產前促進胎兒肺成熟。'
+        }
+      ];
+
+      const FREQUENCIES = [
+        { id: 'qd', label: 'QD (每日1次)', short: 'QD', factor: 1 },
+        { id: 'bid', label: 'BID (每日2次)', short: 'BID', factor: 2 },
+        { id: 'tid', label: 'TID (每日3次)', short: 'TID', factor: 3 },
+        { id: 'qid', label: 'QID / Q6H (每日4次)', short: 'QID/Q6H', factor: 4 },
+        { id: 'q8h', label: 'Q8H (每8小時)', short: 'Q8H', factor: 3 },
+        { id: 'q12h', label: 'Q12H (每12小時)', short: 'Q12H', factor: 2 },
+        { id: 'qod', label: 'QOD (隔日1次)', short: 'QOD', factor: 0.5 },
+        { id: 'single', label: '單次總量 (不計頻次)', short: '單次', factor: 1 }
+      ];
+
+      const PRESETS = {
+        covid: { src: 'dexamethasone', dose: 6, srcFreq: 'qd', tgt: 'prednisolone', tgtFreq: 'qd' },
+        asthma: { src: 'methylprednisolone', dose: 40, srcFreq: 'q12h', tgt: 'prednisolone', tgtFreq: 'bid' },
+        shock: { src: 'hydrocortisone', dose: 50, srcFreq: 'qid', tgt: 'prednisolone', tgtFreq: 'qd' },
+        physio: { src: 'hydrocortisone', dose: 20, srcFreq: 'qd', tgt: 'prednisolone', tgtFreq: 'qd' }
+      };
+
+      const BAR_COLORS = ['#4f827c', '#6c8ea4', '#b48a5a', '#8c7aa9', '#c27b73', '#5f9a82'];
+
+      // ==================== STATE ====================
+      const state = {
+        activeTab: 'converter',
+        srcDrug: 'prednisolone',
+        srcDose: 20,
+        srcFreq: 'qd',
+        tgtDrug: 'dexamethasone',
+        tgtFreq: 'qd',
+        multiRows: [
+          { uid: 1, drug: 'hydrocortisone', dose: 50, freq: 'qid' },
+          { uid: 2, drug: 'prednisolone', dose: 10, freq: 'qd' }
+        ],
+        multiNextUid: 3,
+        multiTargetDrug: 'prednisolone',
+        chartMetric: 'gc',
+        durationFilter: 'all',
+        darkMode: false
+      };
+
+      let potencyChart = null;
+      let toastTimer = null;
+
+      // ==================== HELPERS ====================
+      function getSteroid(id) {
+        return STEROIDS.find(s => s.id === id) || STEROIDS[0];
+      }
+
+      function getFreq(id) {
+        return FREQUENCIES.find(f => f.id === id) || FREQUENCIES[0];
+      }
+
+      function formatNum(val) {
+        if (!Number.isFinite(val) || val < 0) return '0';
+        if (val === 0) return '0';
+        if (val >= 100) return String(Math.round(val * 10) / 10);
+        if (val >= 10) return String(Math.round(val * 100) / 100);
+        return String(Math.round(val * 1000) / 1000);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-msg');
+        msgEl.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100', 'translate-y-0');
+          el.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast('已複製換算摘要至剪貼簿');
+          }).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('已複製換算摘要至剪貼簿');
+        } catch (e) {
+          showToast('複製失敗，請手動選取文字');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function applyTheme(isDark) {
+        state.darkMode = isDark;
+        document.documentElement.classList.toggle('dark', isDark);
+        try {
+          localStorage.setItem('steroid_calc_theme', isDark ? 'dark' : 'light');
+        } catch (e) {}
+        if (potencyChart) renderChart();
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('steroid_calc_theme');
+        } catch (e) {}
+        if (saved === 'dark') {
+          applyTheme(true);
+        } else if (saved === 'light') {
+          applyTheme(false);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          applyTheme(true);
+        }
+      }
+
+      // ==================== INIT SELECT OPTIONS ====================
+      function populateSelects() {
+        const drugHtml = STEROIDS.map(s =>
+          `<option value="${s.id}">${s.name} (${s.equiv} mg)</option>`
+        ).join('');
+        document.getElementById('src-drug').innerHTML = drugHtml;
+        document.getElementById('tgt-drug').innerHTML = drugHtml;
+
+        const shortDrugHtml = STEROIDS.map(s =>
+          `<option value="${s.id}">${s.name}</option>`
+        ).join('');
+        document.getElementById('multi-target-drug').innerHTML = shortDrugHtml;
+
+        const freqHtml = FREQUENCIES.map(f =>
+          `<option value="${f.id}">${f.label}</option>`
+        ).join('');
+        document.getElementById('src-freq').innerHTML = freqHtml;
+        document.getElementById('tgt-freq').innerHTML = freqHtml;
+      }
+
+      // ==================== TAB SWITCHING ====================
+      function switchTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `panel-${tabId}`);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('dark:bg-slate-700', active);
+          btn.classList.toggle('text-sage-700', active);
+          btn.classList.toggle('dark:text-sage-300', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('text-slate-600', !active);
+          btn.classList.toggle('dark:text-slate-400', !active);
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.classList.toggle('text-sage-700', active);
+          btn.classList.toggle('dark:text-sage-400', active);
+          btn.classList.toggle('font-bold', active);
+          btn.classList.toggle('text-slate-500', !active);
+          btn.classList.toggle('dark:text-slate-400', !active);
+        });
+
+        if (tabId === 'reference') {
+          renderChart();
+        }
+      }
+
+      // ==================== RENDER CONVERTER ====================
+      function renderConverter() {
+        const src = getSteroid(state.srcDrug);
+        const tgt = getSteroid(state.tgtDrug);
+        const sFreq = getFreq(state.srcFreq);
+        const tFreq = getFreq(state.tgtFreq);
+
+        // Sync inputs
+        document.getElementById('src-drug').value = state.srcDrug;
+        document.getElementById('tgt-drug').value = state.tgtDrug;
+        document.getElementById('src-freq').value = state.srcFreq;
+        document.getElementById('tgt-freq').value = state.tgtFreq;
+
+        // Highlight quick source pills
+        document.querySelectorAll('.quick-src-btn').forEach(btn => {
+          const active = btn.dataset.quickSrc === state.srcDrug;
+          btn.className = 'quick-src-btn text-xs px-2.5 py-1 rounded-lg border transition-colors ' + (
+            active
+              ? 'bg-sage-600 text-white border-sage-600 dark:bg-sage-500 dark:border-sage-500 font-medium'
+              : 'bg-slate-50 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sage-400'
+          );
+        });
+
+        // Badges
+        document.getElementById('src-duration-badge').textContent = src.durationLabel;
+        document.getElementById('tgt-duration-badge').textContent = tgt.durationLabel;
+
+        // Calculations
+        const rawDose = Number(state.srcDose);
+        const validDose = Number.isFinite(rawDose) && rawDose > 0 ? rawDose : 0;
+        const isSingleMode = sFreq.id === 'single' || tFreq.id === 'single';
+        const srcDaily = validDose * sFreq.factor;
+        const tgtDaily = srcDaily * (tgt.equiv / src.equiv);
+        const tgtSingle = tFreq.factor > 0 ? tgtDaily / tFreq.factor : 0;
+        const predEqDaily = srcDaily * (5 / src.equiv);
+        const hydroEqDaily = srcDaily * (20 / src.equiv);
+
+        // Readouts
+        document.getElementById('src-daily-readout').textContent =
+          sFreq.id === 'single'
+            ? `${formatNum(validDose)} mg (單次)`
+            : `${formatNum(srcDaily)} mg / day`;
+
+        document.getElementById('tgt-main-label').textContent =
+          tFreq.id === 'single' ? '目標單次等效劑量' : '建議每次劑量';
+
+        document.getElementById('tgt-single-readout').textContent = formatNum(tgtSingle);
+        document.getElementById('tgt-unit-readout').textContent =
+          tFreq.id === 'single' ? 'mg (等效總量)' : `mg / 次 (${tFreq.short})`;
+
+        document.getElementById('tgt-daily-readout').textContent =
+          isSingleMode
+            ? `${formatNum(tgtDaily)} mg (等效總量)`
+            : `${formatNum(tgtDaily)} mg / day`;
+
+        document.getElementById('formula-readout').textContent =
+          `${formatNum(srcDaily)} × (${tgt.equiv} ÷ ${src.equiv}) = ${formatNum(tgtDaily)} mg`;
+
+        // Intensity tier
+        renderIntensityTier(predEqDaily, hydroEqDaily);
+
+        // Dynamic Clinical Alerts
+        renderClinicalAlerts(src, tgt, predEqDaily, validDose);
+
+        // All 8 Steroids Grid
+        renderAllEquivGrid(srcDaily, src.equiv);
+      }
+
+      function renderIntensityTier(predEqDaily, hydroEqDaily) {
+        document.getElementById('pred-eq-summary').textContent =
+          `Prednisone eq: ${formatNum(predEqDaily)} mg/day · Hydrocortisone eq: ${formatNum(hydroEqDaily)} mg/day`;
+
+        let activeTier = 'physio';
+        let badgeText = '生理補充範圍';
+        let badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+
+        if (predEqDaily === 0) {
+          activeTier = '';
+          badgeText = '請輸入劑量';
+          badgeClass = 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+        } else if (predEqDaily <= 7.5) {
+          activeTier = 'physio';
+          badgeText = '生理補充範圍';
+          badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300';
+        } else if (predEqDaily <= 30) {
+          activeTier = 'mod';
+          badgeText = '中低藥理劑量';
+          badgeClass = 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300';
+        } else if (predEqDaily <= 100) {
+          activeTier = 'high';
+          badgeText = '高劑量治療';
+          badgeClass = 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300';
+        } else {
+          activeTier = 'pulse';
+          badgeText = '脈衝 / 極高劑量';
+          badgeClass = 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300';
+        }
+
+        const badge = document.getElementById('dose-intensity-badge');
+        badge.textContent = badgeText;
+        badge.className = `text-[11px] px-2 py-0.5 rounded-full font-medium ${badgeClass}`;
+
+        const tiers = {
+          physio: 'bg-emerald-50 border-emerald-400 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-600 dark:text-emerald-200 ring-1 ring-emerald-400/40',
+          mod: 'bg-sky-50 border-sky-400 text-sky-800 dark:bg-sky-950/50 dark:border-sky-600 dark:text-sky-200 ring-1 ring-sky-400/40',
+          high: 'bg-amber-50 border-amber-400 text-amber-800 dark:bg-amber-950/50 dark:border-amber-600 dark:text-amber-200 ring-1 ring-amber-400/40',
+          pulse: 'bg-rose-50 border-rose-400 text-rose-800 dark:bg-rose-950/50 dark:border-rose-600 dark:text-rose-200 ring-1 ring-rose-400/40'
+        };
+        const inactiveClass = 'bg-slate-50/70 border-slate-200 text-slate-400 dark:bg-slate-800/40 dark:border-slate-700/60 dark:text-slate-500';
+
+        Object.keys(tiers).forEach(k => {
+          const el = document.getElementById(`tier-${k}`);
+          el.className = `rounded-lg py-1.5 px-2 border transition-all ${k === activeTier ? tiers[k] : inactiveClass}`;
+        });
+      }
+
+      function renderClinicalAlerts(src, tgt, predEqDaily, validDose) {
+        const alerts = [];
+
+        if (src.mc >= 0.6 && tgt.mc === 0) {
+          alerts.push({
+            tone: 'amber',
+            icon: 'alert-triangle',
+            title: '礦物皮質素作用流失警示',
+            body: `由 ${src.name} (MC ${src.mc}) 轉換為 ${tgt.name} (MC 0) 時，將失去留鈉排鉀作用。若病人為原發性腎上腺功能不全，須評估補充 Fludrocortisone（0.1 mg ≈ Hydrocortisone 20 mg）。`
+          });
+        }
+
+        if (src.prodrug || tgt.prodrug) {
+          const prodrugName = tgt.prodrug ? tgt.name : src.name;
+          alerts.push({
+            tone: 'sky',
+            icon: 'info',
+            title: '前驅藥肝臟代謝提醒',
+            body: `${prodrugName} 為前驅藥，須經肝臟轉化始具活性。若病人合併嚴重肝硬化或急性肝衰竭，建議優先選用活性態藥物（Prednisolone、Methylprednisolone 或 Hydrocortisone）。`
+          });
+        }
+
+        if (tgt.duration === 'long' && validDose > 0) {
+          alerts.push({
+            tone: 'slate',
+            icon: 'clock',
+            title: '長效製劑與 HPA 軸抑制提醒',
+            body: `${tgt.name} 生理半衰期長達 36–72 小時，多採 QD 給藥即可；長期使用（尤其相當於 Prednisone ≥ 20 mg/day）對 HPA 軸抑制顯著，停藥時應採漸進式減量。`
+          });
+        }
+
+        const container = document.getElementById('clinical-alerts-container');
+        if (alerts.length === 0) {
+          container.innerHTML = '';
+          return;
+        }
+
+        const toneMap = {
+          amber: 'border-amber-200 dark:border-amber-800/60 bg-amber-50/75 dark:bg-amber-950/25 text-amber-900 dark:text-amber-200',
+          sky: 'border-sky-200 dark:border-sky-800/60 bg-sky-50/75 dark:bg-sky-950/25 text-sky-900 dark:text-sky-200',
+          slate: 'border-slate-200 dark:border-slate-700 bg-white/85 dark:bg-paper-darkCard text-slate-700 dark:text-slate-300'
+        };
+
+        container.innerHTML = alerts.map(a => `
+          <div class="rounded-xl border px-4 py-3 flex items-start gap-2.5 text-xs leading-relaxed print-card ${toneMap[a.tone]}">
+            <i data-lucide="${a.icon}" class="w-4 h-4 shrink-0 mt-0.5"></i>
+            <div>
+              <span class="font-bold mr-1">${a.title}：</span>
+              <span class="opacity-90">${a.body}</span>
+            </div>
+          </div>
+        `).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderAllEquivGrid(srcDaily, srcEquiv) {
+        const grid = document.getElementById('all-equiv-grid');
+        grid.innerHTML = STEROIDS.map(s => {
+          const eqVal = srcDaily * (s.equiv / srcEquiv);
+          const isSrc = s.id === state.srcDrug;
+          const isTgt = s.id === state.tgtDrug;
+          let borderClass = 'border-slate-200/90 dark:border-slate-700/80 hover:border-sage-400 dark:hover:border-sage-500 bg-slate-50/40 dark:bg-slate-800/40';
+          let tag = '';
+          if (isTgt) {
+            borderClass = 'border-sage-500 dark:border-sage-400 bg-sage-50/80 dark:bg-sage-900/30 ring-1 ring-sage-500/30';
+            tag = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sage-600 text-white font-medium">目標</span>';
+          } else if (isSrc) {
+            borderClass = 'border-slate-400 dark:border-slate-500 bg-slate-100/70 dark:bg-slate-800/80';
+            tag = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-500 text-white font-medium">來源</span>';
+          }
+          return `
+            <button type="button" data-select-target="${s.id}" class="text-left rounded-xl border p-3 transition-all ${borderClass}">
+              <div class="flex items-center justify-between gap-1 mb-1">
+                <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${s.name}</span>
+                ${tag}
+              </div>
+              <div class="text-lg font-mono font-bold text-sage-700 dark:text-sage-300">
+                ${formatNum(eqVal)} <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">mg</span>
+              </div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
+                <span>${s.durationLabel.split(' ')[0]}</span>
+                <span>MC: ${s.mc}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // ==================== MULTI-DRUG SUM ====================
+      function renderMultiRows() {
+        const container = document.getElementById('multi-rows-container');
+        const drugOptions = STEROIDS.map(s => `<option value="${s.id}">${s.name} (${s.equiv} mg)</option>`).join('');
+        const freqOptions = FREQUENCIES.map(f => `<option value="${f.id}">${f.short}</option>`).join('');
+
+        container.innerHTML = state.multiRows.map((row, idx) => {
+          const st = getSteroid(row.drug);
+          const fr = getFreq(row.freq);
+          const validDose = Number.isFinite(Number(row.dose)) && Number(row.dose) > 0 ? Number(row.dose) : 0;
+          const predEq = validDose * fr.factor * (5 / st.equiv);
+          const color = BAR_COLORS[idx % BAR_COLORS.length];
+
+          return `
+            <div class="grid grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/50 dark:bg-slate-800/40" data-row-uid="${row.uid}">
+              <div class="col-span-12 sm:col-span-4 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                <select data-multi-field="drug" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2.5 py-2 text-xs font-medium">
+                  ${drugOptions.replace(`value="${row.drug}"`, `value="${row.drug}" selected`)}
+                </select>
+              </div>
+              <div class="col-span-5 sm:col-span-3">
+                <div class="relative">
+                  <input data-multi-field="dose" type="number" min="0" step="any" value="${row.dose}" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 pl-2.5 pr-8 py-2 text-xs font-mono font-semibold" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-400">mg</span>
+                </div>
+              </div>
+              <div class="col-span-5 sm:col-span-2">
+                <select data-multi-field="freq" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-2 text-xs font-medium">
+                  ${freqOptions.replace(`value="${row.freq}"`, `value="${row.freq}" selected`)}
+                </select>
+              </div>
+              <div class="col-span-10 sm:col-span-2 text-right font-mono text-xs font-semibold text-sage-700 dark:text-sage-300">
+                ≈ ${formatNum(predEq)} mg <span class="text-[10px] font-normal text-slate-400">Pred</span>
+              </div>
+              <div class="col-span-2 sm:col-span-1 flex justify-end no-print">
+                <button type="button" data-multi-del="${row.uid}" title="移除此列" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" ${state.multiRows.length <= 1 ? 'disabled style="opacity:0.35;cursor:not-allowed"' : ''}>
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        updateMultiTotals();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function updateMultiTotals() {
+        let totalPred = 0;
+        const segments = state.multiRows.map((row, idx) => {
+          const st = getSteroid(row.drug);
+          const fr = getFreq(row.freq);
+          const validDose = Number.isFinite(Number(row.dose)) && Number(row.dose) > 0 ? Number(row.dose) : 0;
+          const predEq = validDose * fr.factor * (5 / st.equiv);
+          totalPred += predEq;
+          return {
+            name: st.name,
+            predEq,
+            color: BAR_COLORS[idx % BAR_COLORS.length]
+          };
+        });
+
+        const totalHydro = totalPred * 4;
+        const tgt = getSteroid(state.multiTargetDrug);
+        const totalTgt = totalPred * (tgt.equiv / 5);
+
+        document.getElementById('multi-target-drug').value = state.multiTargetDrug;
+        document.getElementById('multi-pred-total').textContent = `${formatNum(totalPred)} mg/day`;
+        document.getElementById('multi-hydro-total').textContent = `${formatNum(totalHydro)} mg/day`;
+        document.getElementById('multi-target-total').textContent = `${formatNum(totalTgt)} mg/day`;
+
+        const barEl = document.getElementById('multi-stacked-bar');
+        const legendEl = document.getElementById('multi-bar-legend');
+
+        if (totalPred <= 0) {
+          barEl.innerHTML = '';
+          legendEl.innerHTML = '<span class="text-slate-400">請輸入有效劑量以檢視占比</span>';
+          return;
+        }
+
+        barEl.innerHTML = segments.map(seg => {
+          const pct = (seg.predEq / totalPred) * 100;
+          return `<div style="width:${pct.toFixed(1)}%;background:${seg.color}" class="h-full transition-all duration-300" title="${seg.name}: ${pct.toFixed(1)}%"></div>`;
+        }).join('');
+
+        legendEl.innerHTML = segments.map(seg => {
+          const pct = (seg.predEq / totalPred) * 100;
+          return `
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${seg.color}"></span>
+              <span>${seg.name}</span>
+              <span class="font-mono font-semibold">${pct.toFixed(0)}%</span>
+            </span>
+          `;
+        }).join('');
+      }
+
+      // ==================== PRINTABLE DOSE MATRIX ====================
+      const MATRIX_PRED_TIERS = [
+        { pred: 2.5, tag: '' },
+        { pred: 5, tag: '基準' },
+        { pred: 10, tag: '' },
+        { pred: 15, tag: '' },
+        { pred: 20, tag: '' },
+        { pred: 30, tag: '' },
+        { pred: 40, tag: 'COVID-19' },
+        { pred: 50, tag: '' },
+        { pred: 60, tag: '' },
+        { pred: 80, tag: '' },
+        { pred: 100, tag: '' },
+        { pred: 250, tag: '' },
+        { pred: 500, tag: '' },
+        { pred: 1000, tag: '脈衝' }
+      ];
+
+      function renderDoseMatrix() {
+        const tbody = document.getElementById('dose-matrix-body');
+        if (!tbody) return;
+        const cols = ['hydrocortisone', 'cortisone', 'methylprednisolone', 'triamcinolone', 'dexamethasone', 'betamethasone'];
+        tbody.innerHTML = MATRIX_PRED_TIERS.map(row => {
+          const isBase = row.pred === 5;
+          const rowClass = isBase
+            ? 'bg-sage-50/90 dark:bg-sage-900/30 font-bold text-sage-800 dark:text-sage-200'
+            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300';
+          const tagHtml = row.tag
+            ? `<span class="ml-1.5 text-[10px] font-sans px-1.5 py-0.5 rounded bg-sage-100 dark:bg-sage-800 text-sage-700 dark:text-sage-300 font-medium">${row.tag}</span>`
+            : '';
+          const cells = cols.map(id => {
+            const st = getSteroid(id);
+            const val = row.pred * (st.equiv / 5);
+            return `<td class="py-2 px-2.5 whitespace-nowrap">${formatNum(val)} mg</td>`;
+          }).join('');
+          return `
+            <tr class="${rowClass}">
+              <td class="py-2 px-3 text-left whitespace-nowrap font-bold text-sage-700 dark:text-sage-300">${formatNum(row.pred)} mg${tagHtml}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ==================== REFERENCE TABLE & CHART ====================
+      function renderReferenceTable() {
+        const filtered = state.durationFilter === 'all'
+          ? STEROIDS
+          : STEROIDS.filter(s => s.duration === state.durationFilter);
+
+        document.querySelectorAll('.dur-btn').forEach(btn => {
+          const active = btn.dataset.duration === state.durationFilter;
+          btn.className = 'dur-btn text-xs px-2.5 py-1 rounded-lg border font-medium transition-colors ' + (
+            active
+              ? 'bg-sage-600 text-white border-sage-600 dark:bg-sage-500 dark:border-sage-500'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sage-400'
+          );
+        });
+
+        const tbody = document.getElementById('ref-table-body');
+        tbody.innerHTML = filtered.map(s => `
+          <tr class="hover:bg-sage-50/50 dark:hover:bg-slate-800/60 transition-colors">
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-800 dark:text-slate-100">${s.name}</div>
+            </td>
+            <td class="py-3 px-3 text-right font-mono font-semibold text-sage-700 dark:text-sage-300">${s.equiv} mg</td>
+            <td class="py-3 px-3 text-right font-mono">${s.gcDisplay || s.gc}</td>
+            <td class="py-3 px-3 text-right font-mono">${s.mc}</td>
+            <td class="py-3 px-3">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${
+                s.duration === 'short' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' :
+                s.duration === 'intermediate' ? 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300' :
+                'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+              }">${s.durationLabel}</span>
+            </td>
+            <td class="py-3 px-3 font-mono text-slate-600 dark:text-slate-400">${s.plasmaHalfLife}</td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-300">${s.route}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderChart() {
+        document.querySelectorAll('.metric-btn').forEach(btn => {
+          const active = btn.dataset.metric === state.chartMetric;
+          btn.className = 'metric-btn text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors ' + (
+            active
+              ? 'bg-sage-600 text-white border-sage-600 dark:bg-sage-500 dark:border-sage-500'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-sage-400'
+          );
+        });
+
+        const canvas = document.getElementById('potency-chart');
+        if (!canvas || !window.Chart) return;
+
+        const labels = STEROIDS.map(s => s.name);
+        let data = [];
+        let datasetLabel = '';
+        let barColor = state.darkMode ? '#5fa8a3' : '#4f827c';
+
+        if (state.chartMetric === 'gc') {
+          data = STEROIDS.map(s => s.gc);
+          datasetLabel = '相對抗發炎效價 (Hydrocortisone = 1)';
+          barColor = state.darkMode ? '#5fa8a3' : '#4f827c';
+        } else if (state.chartMetric === 'mc') {
+          data = STEROIDS.map(s => s.mc);
+          datasetLabel = '相對礦物皮質素效價 (Hydrocortisone = 1)';
+          barColor = state.darkMode ? '#d4a36a' : '#b88346';
+        } else {
+          data = STEROIDS.map(s => s.equiv);
+          datasetLabel = '等效抗發炎劑量 (mg)';
+          barColor = state.darkMode ? '#7ba3bd' : '#58819c';
+        }
+
+        const textColor = state.darkMode ? '#cbd5e1' : '#475569';
+        const gridColor = state.darkMode ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)';
+
+        if (potencyChart) {
+          potencyChart.destroy();
+        }
+
+        potencyChart = new Chart(canvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: datasetLabel,
+              data,
+              backgroundColor: barColor,
+              borderRadius: 6,
+              maxBarThickness: 24
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                labels: { color: textColor, font: { size: 12 } }
+              },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const suffix = state.chartMetric === 'equiv' ? ' mg' : 'x';
+                    return `${ctx.dataset.label}: ${ctx.parsed.x}${suffix}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { color: textColor, font: { size: 11 } },
+                grid: { color: gridColor }
+              },
+              y: {
+                ticks: { color: textColor, font: { size: 11, weight: '600' } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      function bindEvents() {
+        // Tabs (Desktop & Mobile)
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Theme & Print
+        document.getElementById('btn-theme').addEventListener('click', () => applyTheme(!state.darkMode));
+        document.getElementById('btn-print').addEventListener('click', () => {
+          document.body.classList.remove('print-sheet-only');
+          window.print();
+        });
+        document.getElementById('btn-print-sheet').addEventListener('click', () => {
+          document.body.classList.add('print-sheet-only');
+          window.print();
+        });
+        window.addEventListener('afterprint', () => {
+          document.body.classList.remove('print-sheet-only');
+        });
+
+        // Presets
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = PRESETS[btn.dataset.preset];
+            if (!p) return;
+            state.srcDrug = p.src;
+            state.srcDose = p.dose;
+            state.srcFreq = p.srcFreq;
+            state.tgtDrug = p.tgt;
+            state.tgtFreq = p.tgtFreq;
+            document.getElementById('src-dose').value = p.dose;
+            renderConverter();
+            showToast('已套用臨床情境參數');
+          });
+        });
+
+        // Quick Source Pills
+        document.querySelectorAll('.quick-src-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.srcDrug = btn.dataset.quickSrc;
+            renderConverter();
+          });
+        });
+
+        // Converter Inputs
+        document.getElementById('src-drug').addEventListener('change', e => {
+          state.srcDrug = e.target.value;
+          renderConverter();
+        });
+        document.getElementById('src-dose').addEventListener('input', e => {
+          state.srcDose = e.target.value;
+          renderConverter();
+        });
+        document.getElementById('src-freq').addEventListener('change', e => {
+          state.srcFreq = e.target.value;
+          renderConverter();
+        });
+        document.getElementById('tgt-drug').addEventListener('change', e => {
+          state.tgtDrug = e.target.value;
+          renderConverter();
+        });
+        document.getElementById('tgt-freq').addEventListener('change', e => {
+          state.tgtFreq = e.target.value;
+          renderConverter();
+        });
+
+        // Swap
+        document.getElementById('btn-swap').addEventListener('click', () => {
+          const tmpDrug = state.srcDrug;
+          const tmpFreq = state.srcFreq;
+          state.srcDrug = state.tgtDrug;
+          state.srcFreq = state.tgtFreq;
+          state.tgtDrug = tmpDrug;
+          state.tgtFreq = tmpFreq;
+          renderConverter();
+        });
+
+        // Click any card in All-Equiv Grid to set target
+        document.getElementById('all-equiv-grid').addEventListener('click', e => {
+          const btn = e.target.closest('[data-select-target]');
+          if (!btn) return;
+          state.tgtDrug = btn.dataset.selectTarget;
+          renderConverter();
+        });
+
+        // Copy Single Summary
+        document.getElementById('btn-copy-summary').addEventListener('click', () => {
+          const src = getSteroid(state.srcDrug);
+          const tgt = getSteroid(state.tgtDrug);
+          const sFreq = getFreq(state.srcFreq);
+          const tFreq = getFreq(state.tgtFreq);
+          const validDose = Number.isFinite(Number(state.srcDose)) && Number(state.srcDose) > 0 ? Number(state.srcDose) : 0;
+          const srcDaily = validDose * sFreq.factor;
+          const tgtDaily = srcDaily * (tgt.equiv / src.equiv);
+          const tgtSingle = tFreq.factor > 0 ? tgtDaily / tFreq.factor : 0;
+          const predEq = srcDaily * (5 / src.equiv);
+
+          const summary = [
+            '【類固醇等效劑量轉換】',
+            `原始用藥：${src.name} ${formatNum(validDose)} mg ${sFreq.short}（每日總量 ${formatNum(srcDaily)} mg）`,
+            `等效轉換：${tgt.name} ${formatNum(tgtSingle)} mg ${tFreq.short}（每日總量 ${formatNum(tgtDaily)} mg）`,
+            `參考基準：Prednisone 等效 ${formatNum(predEq)} mg/day（基於抗發炎效價）`
+          ].join('\n');
+          copyText(summary);
+        });
+
+        // Multi-Drug Events (Delegated)
+        document.getElementById('multi-rows-container').addEventListener('input', e => {
+          const rowEl = e.target.closest('[data-row-uid]');
+          if (!rowEl) return;
+          const uid = Number(rowEl.dataset.rowUid);
+          const row = state.multiRows.find(r => r.uid === uid);
+          if (!row) return;
+          if (e.target.dataset.multiField === 'dose') {
+            row.dose = e.target.value;
+            // Update row pred readout inline without rebuilding DOM (keeps cursor focus)
+            const st = getSteroid(row.drug);
+            const fr = getFreq(row.freq);
+            const v = Number.isFinite(Number(row.dose)) && Number(row.dose) > 0 ? Number(row.dose) : 0;
+            const eq = v * fr.factor * (5 / st.equiv);
+            const predCell = rowEl.querySelector('.text-sage-700');
+            if (predCell) predCell.innerHTML = `≈ ${formatNum(eq)} mg <span class="text-[10px] font-normal text-slate-400">Pred</span>`;
+            updateMultiTotals();
+          }
+        });
+
+        document.getElementById('multi-rows-container').addEventListener('change', e => {
+          const rowEl = e.target.closest('[data-row-uid]');
+          if (!rowEl) return;
+          const uid = Number(rowEl.dataset.rowUid);
+          const row = state.multiRows.find(r => r.uid === uid);
+          if (!row) return;
+          const field = e.target.dataset.multiField;
+          if (field === 'drug' || field === 'freq') {
+            row[field] = e.target.value;
+            renderMultiRows();
+          }
+        });
+
+        document.getElementById('multi-rows-container').addEventListener('click', e => {
+          const delBtn = e.target.closest('[data-multi-del]');
+          if (!delBtn || state.multiRows.length <= 1) return;
+          const uid = Number(delBtn.dataset.multiDel);
+          state.multiRows = state.multiRows.filter(r => r.uid !== uid);
+          renderMultiRows();
+        });
+
+        document.getElementById('btn-multi-add').addEventListener('click', () => {
+          state.multiRows.push({
+            uid: state.multiNextUid++,
+            drug: 'dexamethasone',
+            dose: 4,
+            freq: 'qd'
+          });
+          renderMultiRows();
+        });
+
+        document.getElementById('btn-multi-reset').addEventListener('click', () => {
+          state.multiRows = [
+            { uid: state.multiNextUid++, drug: 'hydrocortisone', dose: 50, freq: 'qid' },
+            { uid: state.multiNextUid++, drug: 'prednisolone', dose: 10, freq: 'qd' }
+          ];
+          state.multiTargetDrug = 'prednisolone';
+          renderMultiRows();
+          showToast('已重設合併負荷範例');
+        });
+
+        document.getElementById('multi-target-drug').addEventListener('change', e => {
+          state.multiTargetDrug = e.target.value;
+          updateMultiTotals();
+        });
+
+        document.getElementById('btn-multi-copy').addEventListener('click', () => {
+          let totalPred = 0;
+          const lines = state.multiRows.map(r => {
+            const st = getSteroid(r.drug);
+            const fr = getFreq(r.freq);
+            const v = Number.isFinite(Number(r.dose)) && Number(r.dose) > 0 ? Number(r.dose) : 0;
+            const eq = v * fr.factor * (5 / st.equiv);
+            totalPred += eq;
+            return `- ${st.name} ${formatNum(v)} mg ${fr.short} (≈ Prednisone ${formatNum(eq)} mg/day)`;
+          });
+          const tgt = getSteroid(state.multiTargetDrug);
+          const totalTgt = totalPred * (tgt.equiv / 5);
+          const text = [
+            '【合併類固醇每日總負荷】',
+            ...lines,
+            `合計：Prednisone 等效 ${formatNum(totalPred)} mg/day（相當於 ${tgt.name} ${formatNum(totalTgt)} mg/day）`
+          ].join('\n');
+          copyText(text);
+        });
+
+        // Reference Chart Metric & Duration Filter
+        document.querySelectorAll('.metric-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.chartMetric = btn.dataset.metric;
+            renderChart();
+          });
+        });
+
+        document.querySelectorAll('.dur-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.durationFilter = btn.dataset.duration;
+            renderReferenceTable();
+          });
+        });
+      }
+
+      // ==================== BOOTSTRAP ====================
+      initTheme();
+      populateSelects();
+      bindEvents();
+      renderConverter();
+      renderMultiRows();
+      renderDoseMatrix();
+      renderReferenceTable();
+      switchTab('converter');
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
