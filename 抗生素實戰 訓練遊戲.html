@@ -2,8 +2,12 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>抗生素大師：臨床實戰對決 (Antibiotic Master: 2026 PGY Edition)</title>
+  <!-- Google Fonts: Inter + Noto Sans TC + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome for medical & battle icons -->
@@ -35,392 +39,495 @@
             }
           },
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans TC', 'sans-serif'],
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
           }
         }
       }
     }
   </script>
   <style>
-    /* Custom game styles & card hover transforms */
-    .card-glow:hover {
-      transform: translateY(-6px) scale(1.02);
-      box-shadow: 0 14px 25px -5px rgba(2, 132, 199, 0.4), 0 8px 10px -6px rgba(2, 132, 199, 0.3);
+    *, *::before, *::after {
+      box-sizing: border-box;
     }
+    html, body {
+      overflow-x: clip;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #070b14;
+    }
+    body {
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(14, 165, 233, 0.12), transparent 65%),
+        radial-gradient(ellipse 60% 40% at 90% 10%, rgba(20, 184, 166, 0.06), transparent 60%);
+      background-attachment: fixed;
+    }
+
+    /* Elevated clinical surfaces with intact hairline borders */
+    .clinical-panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(11, 17, 32, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.7);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -12px rgba(2, 6, 23, 0.75);
+    }
+    .lab-panel {
+      background: rgba(7, 12, 24, 0.88);
+      border: 1px solid rgba(14, 116, 144, 0.38);
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.06);
+    }
+    .vital-tile {
+      background: rgba(7, 12, 24, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+    }
+
+    /* Prescription choice cards: crisp borders, zero overflow clipping */
+    .rx-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(12, 19, 34, 0.96) 100%);
+      border: 1px solid rgba(51, 65, 85, 0.78);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 4px 14px -6px rgba(2, 6, 23, 0.65);
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease, box-shadow 160ms ease, opacity 180ms ease;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .rx-card:not(:disabled):hover {
+        border-color: rgba(56, 189, 248, 0.85);
+        background: linear-gradient(180deg, rgba(18, 31, 56, 0.98) 0%, rgba(13, 23, 42, 0.98) 100%);
+        transform: translateY(-2px);
+        box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.14), 0 12px 24px -10px rgba(14, 165, 233, 0.32);
+      }
+      .rx-card:not(:disabled):hover .rx-letter {
+        background-color: #38bdf8;
+        border-color: #38bdf8;
+        color: #082f49;
+      }
+      .rx-card:not(:disabled):hover .rx-name {
+        color: #7dd3fc;
+      }
+    }
+    .rx-card:not(:disabled):active {
+      transform: scale(0.99);
+    }
+    .rx-card:focus-visible {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.38);
+    }
+    .rx-card.is-correct {
+      border-color: rgba(52, 211, 153, 0.95);
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.36) 0%, rgba(6, 56, 44, 0.32) 100%);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.4), 0 10px 24px -10px rgba(16, 185, 129, 0.32);
+      opacity: 1;
+    }
+    .rx-card.is-wrong {
+      border-color: rgba(244, 63, 94, 0.95);
+      background: linear-gradient(180deg, rgba(136, 19, 55, 0.36) 0%, rgba(96, 15, 42, 0.3) 100%);
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.4), 0 10px 24px -10px rgba(244, 63, 94, 0.32);
+      opacity: 1;
+    }
+    .rx-card.is-reveal {
+      border-color: rgba(52, 211, 153, 0.7);
+      background: rgba(6, 78, 59, 0.18);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.22);
+      opacity: 0.95;
+    }
+    .rx-card.is-dimmed {
+      opacity: 0.42;
+    }
+
     .trap-shake {
-      animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+      animation: shake 0.45s cubic-bezier(.36,.07,.19,.97) both;
     }
     @keyframes shake {
       10%, 90% { transform: translate3d(-1px, 0, 0); }
       20%, 80% { transform: translate3d(2px, 0, 0); }
-      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-      40%, 60% { transform: translate3d(4px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-3px, 0, 0); }
+      40%, 60% { transform: translate3d(3px, 0, 0); }
     }
-    .pulse-danger {
-      animation: pulseDanger 1.5s infinite;
+
+    .feedback-enter {
+      animation: fadeSlideIn 0.22s ease-out both;
     }
-    @keyframes pulseDanger {
-      0%, 100% { opacity: 1; border-color: #ef4444; }
-      50% { opacity: 0.6; border-color: #7f1d1d; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    /* Scrollbar styling */
+
+    .hud-danger-pill {
+      border-color: rgba(244, 63, 94, 0.8) !important;
+      background-color: rgba(136, 19, 55, 0.28) !important;
+      animation: pulseDangerBorder 1.6s ease-in-out infinite;
+    }
+    @keyframes pulseDangerBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.12); }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle dark scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #0f172a;
+      background: #0b1120;
     }
     ::-webkit-scrollbar-thumb {
       background: #334155;
-      border-radius: 4px;
+      border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #475569;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-sky-500 selection:text-white">
+<body class="text-slate-100 min-h-[100dvh] flex flex-col font-sans antialiased selection:bg-sky-500 selection:text-white">
 
-  <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-40 px-4 py-2.5">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-      <!-- Title & Branding -->
-      <div class="flex items-center space-x-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-400 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white font-bold text-xl">
+  <!-- Unified Compact Sticky Header + Micro-HUD -->
+  <header class="bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 sticky top-0 z-40">
+    <!-- Row 1: Brand & Utility Controls -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-11 sm:h-13 flex items-center justify-between gap-2 py-1.5">
+      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-sky-600 to-teal-400 flex items-center justify-center shadow-md shadow-sky-500/20 text-white text-xs sm:text-sm shrink-0">
           <i class="fa-solid fa-capsules"></i>
         </div>
-        <div>
-          <div class="flex items-center space-x-2">
-            <h1 class="font-black text-lg sm:text-xl text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-teal-300 to-indigo-300">
-              抗生素大師：臨床實戰對決
-            </h1>
-            <span class="text-xs bg-sky-950 text-sky-300 border border-sky-800 px-2 py-0.5 rounded font-mono">2026 PGY版</span>
-          </div>
-          <p class="text-xs text-slate-400 hidden sm:block">依據黃品叡醫師《臨床抗生素基礎入門》編制 · 2026 IDSA / 台灣 THAS by 其仁藥師</p>
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <h1 class="font-extrabold text-sm sm:text-lg tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-teal-200 to-indigo-200 truncate">
+            <span class="sm:hidden">抗生素實戰對決</span>
+            <span class="hidden sm:inline">抗生素大師：臨床實戰對決</span>
+          </h1>
+          <span class="text-[10px] sm:text-[11px] bg-sky-950/90 text-sky-300 border border-sky-800/80 px-1.5 py-0.5 rounded font-mono shrink-0 leading-none">2026</span>
         </div>
       </div>
 
-      <!-- Action buttons & Mode Switcher -->
-      <div class="flex items-center space-x-2">
-        <!-- 置頂下一題按鈕 (電腦版位於白袍速查手冊左側，作答後即時浮現，手機版亦同步常駐於右上選單) -->
-        <button id="btn-top-next-case" class="hidden px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-black text-xs sm:text-sm shadow-lg shadow-sky-500/25 items-center gap-1.5 transition transform active:scale-95 animate-pulse">
-          <span>下一位病患</span>
-          <i class="fa-solid fa-arrow-right"></i>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-show-handbook" type="button" class="h-8 px-2.5 sm:px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-sky-300 border border-slate-700/80 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-book-medical text-[11px]"></i>
+          <span class="sm:hidden">手冊</span>
+          <span class="hidden sm:inline">白袍速查手冊</span>
         </button>
-        <button id="btn-show-handbook" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-book-medical"></i>
-          <span>白袍速查手冊</span>
+        <button id="btn-sound-toggle" type="button" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 text-xs inline-flex items-center justify-center transition cursor-pointer" title="音效切換" aria-label="音效切換">
+          <i class="fa-solid fa-volume-high text-sky-400" id="sound-icon"></i>
         </button>
-        <button id="btn-sound-toggle" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm transition" title="音效切換">
-          <i class="fa-solid fa-volume-high" id="sound-icon"></i>
-        </button>
-        <button id="btn-restart-run" class="px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
-          <i class="fa-solid fa-rotate-left"></i>
-          <span class="hidden sm:inline">重啟值班</span>
+        <button id="btn-restart-run" type="button" class="h-8 px-2 sm:px-2.5 rounded-lg bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-800/70 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="重啟值班" aria-label="重啟值班">
+          <i class="fa-solid fa-rotate-left text-[11px]"></i>
+          <span class="hidden sm:inline">重啟</span>
         </button>
       </div>
+    </div>
+
+    <!-- Row 2: Slim 4-Metric HUD Bar (Zero-wrap on mobile & desktop) -->
+    <div class="border-t border-slate-800/60 bg-slate-900/55">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 grid grid-cols-4 gap-1.5 sm:gap-2.5">
+        <div id="hud-hp-pill" class="min-w-0 bg-slate-950/75 rounded-lg border border-slate-800/80 px-2 sm:px-3 py-1 flex items-center justify-center sm:justify-between gap-1.5 transition-colors" title="病人穩定度 (HP)">
+          <span class="text-slate-400 text-[11px] sm:text-xs flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-heart-pulse text-rose-400 text-[11px] shrink-0"></i>
+            <span class="hidden sm:inline truncate">穩定度</span>
+          </span>
+          <span id="hud-patient-hp" class="font-mono font-bold text-xs sm:text-sm tabular-nums text-rose-400 shrink-0">100</span>
+        </div>
+
+        <div id="hud-sanity-pill" class="min-w-0 bg-slate-950/75 rounded-lg border border-slate-800/80 px-2 sm:px-3 py-1 flex items-center justify-center sm:justify-between gap-1.5 transition-colors" title="PGY 理智度">
+          <span class="text-slate-400 text-[11px] sm:text-xs flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-brain text-amber-400 text-[11px] shrink-0"></i>
+            <span class="hidden sm:inline truncate">理智</span>
+          </span>
+          <span id="hud-doctor-sanity" class="font-mono font-bold text-xs sm:text-sm tabular-nums text-amber-400 shrink-0">100</span>
+        </div>
+
+        <div class="min-w-0 bg-slate-950/75 rounded-lg border border-slate-800/80 px-2 sm:px-3 py-1 flex items-center justify-center sm:justify-between gap-1.5" title="AMS 積分">
+          <span class="text-slate-400 text-[11px] sm:text-xs flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-shield-virus text-teal-400 text-[11px] shrink-0"></i>
+            <span class="hidden sm:inline truncate">積分</span>
+          </span>
+          <span id="hud-score" class="font-mono font-bold text-xs sm:text-sm tabular-nums text-teal-400 shrink-0">0</span>
+        </div>
+
+        <div class="min-w-0 bg-slate-950/75 rounded-lg border border-slate-800/80 px-2 sm:px-3 py-1 flex items-center justify-center sm:justify-between gap-1.5" title="病房關卡進度">
+          <span class="text-slate-400 text-[11px] sm:text-xs flex items-center gap-1.5 min-w-0">
+            <i class="fa-solid fa-bed-pulse text-sky-400 text-[11px] shrink-0"></i>
+            <span class="hidden sm:inline truncate">關卡</span>
+          </span>
+          <span id="hud-stage" class="font-mono font-bold text-xs sm:text-sm tabular-nums text-sky-400 shrink-0">1/30</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hairline Progress Indicator -->
+    <div class="h-[2px] w-full bg-slate-900">
+      <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-400 transition-all duration-300" style="width: 3.33%"></div>
     </div>
   </header>
 
-  <section class="bg-slate-900 border-b border-slate-800/80 px-4 py-2">
-    <div class="max-w-7xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs sm:text-sm">
-      <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800 flex items-center justify-between px-3">
-        <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-heart-pulse text-rose-500"></i> 病人穩定度 (HP)</span>
-        <span id="hud-patient-hp" class="font-mono font-bold text-base text-rose-400">100 / 100</span>
-      </div>
-      <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800 flex items-center justify-between px-3">
-        <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-brain text-amber-400"></i> PGY理智度 (Sanity)</span>
-        <span id="hud-doctor-sanity" class="font-mono font-bold text-base text-amber-400">100</span>
-      </div>
-      <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800 flex items-center justify-between px-3">
-        <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-shield-virus text-teal-400"></i> AMS 管理評分</span>
-        <span id="hud-score" class="font-mono font-bold text-base text-teal-400">0 分</span>
-      </div>
-      <div class="bg-slate-950/60 p-2 rounded-lg border border-slate-800 flex items-center justify-between px-3">
-        <span class="text-slate-400 flex items-center gap-1"><i class="fa-solid fa-calendar-day text-sky-400"></i> 病房關卡</span>
-        <span id="hud-stage" class="font-mono font-bold text-base text-sky-400">Case 1 / 30</span>
-      </div>
-    </div>
-  </section>
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-2.5 sm:py-4 flex flex-col gap-2.5 sm:gap-4">
 
-  <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col gap-5">
-    
-    <!-- Top Half: Patient Encounter / Case Presentation Card -->
-    <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 sm:p-6 shadow-xl relative overflow-hidden">
-      <!-- Glow decoration -->
-      <div class="absolute -top-12 -right-12 w-44 h-44 bg-sky-600/10 rounded-full blur-3xl pointer-events-none"></div>
+    <!-- Patient Case Presentation Card -->
+    <section class="clinical-panel rounded-2xl p-2.5 sm:p-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:gap-5 items-stretch">
 
-      <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <!-- Patient Clinical Info -->
-        <div class="flex-1 space-y-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="case-badge-type" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-950 text-indigo-300 border border-indigo-800">
-              臨床照會評估
-            </span>
-            <span id="case-badge-risk" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-              待評估風險
-            </span>
-            <span id="case-source-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
-              <i class="fa-solid fa-notes-medical mr-1"></i>臨床主訴分析中
-            </span>
+        <!-- Left: Clinical Scenario + Vitals/Labs -->
+        <div class="lg:col-span-7 xl:col-span-8 min-w-0 flex flex-col justify-between gap-2 sm:gap-3.5">
+          <div class="space-y-1.5 sm:space-y-2 min-w-0">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+              <div id="case-avatar" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-sky-400 text-sm sm:text-lg shrink-0">
+                <i class="fa-solid fa-user-injured"></i>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 sm:gap-1.5 min-w-0 flex-1">
+                <h2 id="case-title" class="text-sm sm:text-lg font-bold text-white tracking-tight mr-0.5 shrink-0">
+                  載入個案中...
+                </h2>
+                <span id="case-badge-type" class="px-1.5 sm:px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-semibold bg-indigo-950/90 text-indigo-300 border border-indigo-800/80 leading-tight">
+                  臨床評估
+                </span>
+                <span id="case-badge-risk" class="px-1.5 sm:px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 leading-tight">
+                  待評估
+                </span>
+                <span id="case-source-badge" class="px-1.5 sm:px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 leading-tight">
+                  <i class="fa-solid fa-location-crosshairs mr-1"></i>分析中
+                </span>
+              </div>
+            </div>
+            <p id="case-summary" class="text-[12.5px] sm:text-sm text-slate-200/95 leading-[1.45] sm:leading-relaxed break-words">
+              正在調閱電子病歷與檢驗報告...
+            </p>
           </div>
 
-          <div class="flex items-start gap-3">
-            <div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 text-2xl flex-shrink-0" id="case-avatar">
-              <i class="fa-solid fa-user-injured"></i>
+          <!-- Compact Clinical Vitals & Lab Grid -->
+          <div class="grid grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-2">
+            <div class="vital-tile min-w-0 rounded-xl px-2 py-1.5 sm:p-2.5">
+              <div class="text-slate-400 text-[10px] sm:text-[11px] font-medium leading-none">生命徵象</div>
+              <div id="case-vitals" class="font-mono text-[11px] sm:text-xs text-slate-100 font-semibold mt-1 leading-snug break-words">--</div>
             </div>
-            <div>
-              <h2 id="case-title" class="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-                載入個案中...
-              </h2>
-              <p id="case-summary" class="text-sm text-slate-300 mt-1 leading-relaxed">
-                正在調閱電子病歷與檢驗報告...
-              </p>
+            <div class="vital-tile min-w-0 rounded-xl px-2 py-1.5 sm:p-2.5">
+              <div class="text-slate-400 text-[10px] sm:text-[11px] font-medium leading-none">發炎指標</div>
+              <div id="case-labs" class="font-mono text-[11px] sm:text-xs text-slate-100 font-semibold mt-1 leading-snug break-words">--</div>
             </div>
-          </div>
-
-          <!-- Clinical Vitals & Lab Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs">
-            <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800">
-              <div class="text-slate-500 text-[11px]">生命徵象 / 意識</div>
-              <div id="case-vitals" class="font-mono text-slate-200 font-semibold mt-0.5">--</div>
+            <div class="vital-tile min-w-0 rounded-xl px-2 py-1.5 sm:p-2.5">
+              <div class="text-slate-400 text-[10px] sm:text-[11px] font-medium leading-none">腎肝功能</div>
+              <div id="case-renal" class="font-mono text-[11px] sm:text-xs text-slate-100 font-semibold mt-1 leading-snug break-words">--</div>
             </div>
-            <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800">
-              <div class="text-slate-500 text-[11px]">發炎指標 (WBC / CRP)</div>
-              <div id="case-labs" class="font-mono text-slate-200 font-semibold mt-0.5">--</div>
-            </div>
-            <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800">
-              <div class="text-slate-500 text-[11px]">腎肝功能 (eGFR / Cr)</div>
-              <div id="case-renal" class="font-mono text-slate-200 font-semibold mt-0.5">--</div>
-            </div>
-            <div class="bg-slate-950/80 rounded-lg p-2 border border-slate-800">
-              <div class="text-slate-500 text-[11px]">近期暴露史 / 結構</div>
-              <div id="case-history" class="text-slate-200 font-semibold mt-0.5">--</div>
+            <div class="vital-tile min-w-0 rounded-xl px-2 py-1.5 sm:p-2.5">
+              <div class="text-slate-400 text-[10px] sm:text-[11px] font-medium leading-none">病史暴露</div>
+              <div id="case-history" class="text-[11px] sm:text-xs text-slate-100 font-semibold mt-1 leading-snug break-words">--</div>
             </div>
           </div>
         </div>
 
-        <!-- Right Side: Culture & Gram Stain / Susceptibility Report Box -->
-        <div class="w-full md:w-80 lg:w-96 bg-slate-950 rounded-xl p-3.5 border border-sky-900/50 shadow-inner flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
-              <div class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-microscope text-sky-400"></i>
-                <span>檢驗與微生物報告 (Microbiology Lab)</span>
+        <!-- Right: Microbiology / Lab Report Box -->
+        <div class="lg:col-span-5 xl:col-span-4 min-w-0 flex flex-col">
+          <div class="lab-panel h-full rounded-xl px-2.5 py-2 sm:p-3.5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-800/90 pb-1.5 mb-1.5 sm:mb-2">
+              <div class="text-[11.5px] sm:text-xs font-bold text-sky-400 flex items-center gap-1.5 shrink-0">
+                <i class="fa-solid fa-microscope"></i>
+                <span>檢驗與微生物報告</span>
               </div>
-              <span id="case-culture-status" class="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded font-mono">
+              <span id="case-culture-status" class="text-[10px] sm:text-[11px] bg-sky-950/75 text-sky-300 border border-sky-800/60 px-1.5 sm:px-2 py-0.5 rounded-md font-mono break-words max-w-full leading-tight">
                 檢體報告
               </span>
             </div>
-            <div id="case-culture-details" class="text-xs text-slate-300 space-y-1.5 font-mono">
+            <div id="case-culture-details" class="text-[11px] sm:text-xs text-slate-300 space-y-0.5 sm:space-y-1.5 font-mono leading-snug break-words">
               <!-- Dynamically populated -->
             </div>
           </div>
-          
-          <!-- Hidden hint container to avoid spoiling answers beforehand -->
-          <div id="case-hint-container" class="hidden"></div>
         </div>
-      </div>
-    </div>
 
-    <!-- Middle: Decision Status / Feedback Banner -->
-    <div id="feedback-banner" class="hidden transition-all duration-300 rounded-xl p-4 border text-sm">
+      </div>
+    </section>
+
+    <!-- Clinical Decision Feedback Banner (Inline with Next CTA) -->
+    <section id="feedback-banner" class="hidden rounded-2xl p-3 sm:p-4 border text-sm">
       <!-- Rendered dynamically -->
-    </div>
+    </section>
 
-    <!-- Bottom Half: Clinical Card Hand (手牌與決策區) -->
-    <div class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-bold text-slate-300 flex items-center gap-1.5">
-            <i class="fa-solid fa-hand text-sky-400"></i> 你的處方手牌 (請點選一張最合適之藥物或處置卡)：
-          </span>
-          <span class="text-xs text-slate-500 hidden sm:inline">(思考 AMS 5個D：Right Drug, Dose, Duration, De-escalation)</span>
-        </div>
-        <div class="flex items-center gap-2 text-xs">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 良好殺菌
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 ml-1"></span> 謹慎/次選
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 ml-1"></span> 禁忌/致命錯誤
-        </div>
+    <!-- Prescription Decision Cards -->
+    <section class="space-y-1.5 sm:space-y-2.5">
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <span class="text-xs sm:text-sm font-bold text-slate-300 flex items-center gap-1.5">
+          <i class="fa-solid fa-prescription text-sky-400"></i>
+          <span>處方決策</span>
+        </span>
+        <span class="text-[11px] text-slate-500">
+          <span class="sm:hidden">點選最佳處置</span>
+          <span class="hidden sm:inline">點選或按 1–4 鍵選擇處置</span>
+        </span>
       </div>
 
-      <!-- Hand Cards Grid -->
-      <div id="card-hand-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+      <div id="card-hand-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-3">
         <!-- Rendered dynamically -->
       </div>
-    </div>
-
-    <!-- Action Bar / Next Button Area -->
-    <div id="action-controls" class="hidden flex items-center justify-end gap-3 pt-2">
-      <button id="btn-next-case" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/20 flex items-center gap-2 transition transform active:scale-95">
-        <span>下一位病患 (Next Case)</span>
-        <i class="fa-solid fa-arrow-right"></i>
-      </button>
-    </div>
+    </section>
 
   </main>
 
-  <div id="handbook-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+  <!-- Handbook Modal -->
+  <div id="handbook-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-2.5 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700/90 w-full max-w-5xl max-h-[90dvh] rounded-2xl shadow-2xl flex flex-col min-w-0">
       <!-- Modal Header -->
-      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
-        <div class="flex items-center gap-2 text-sky-400 font-bold text-base sm:text-lg">
-          <i class="fa-solid fa-book-bookmark text-sky-400"></i>
-          <span>《臨床抗生素基礎入門 2026》白袍速查指南</span>
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-950/80 rounded-t-2xl shrink-0">
+        <div class="flex items-center gap-2 text-sky-400 font-bold text-sm sm:text-base min-w-0">
+          <i class="fa-solid fa-book-bookmark shrink-0"></i>
+          <span class="truncate">《臨床抗生素基礎入門 2026》速查指南</span>
         </div>
-        <button id="btn-close-handbook" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 text-lg transition">
-          <i class="fa-solid fa-xmark"></i>
+        <button id="btn-close-handbook" type="button" class="text-slate-400 hover:text-white w-8 h-8 rounded-lg hover:bg-slate-800 inline-flex items-center justify-center transition shrink-0 cursor-pointer" aria-label="關閉">
+          <i class="fa-solid fa-xmark text-base"></i>
         </button>
       </div>
 
-      <!-- Tabs Navigation -->
-      <div class="flex border-b border-slate-800 bg-slate-950 text-xs sm:text-sm overflow-x-auto">
-        <button class="tab-btn px-4 py-2.5 font-semibold text-sky-400 border-b-2 border-sky-400 transition" data-tab="tab-spectrum">
-          <i class="fa-solid fa-table-cells mr-1"></i> 抗菌譜總表 (8-1)
+      <!-- Tabs Navigation (All 4 tabs visible on mobile without cutoff) -->
+      <div class="grid grid-cols-4 sm:flex border-b border-slate-800 bg-slate-950/70 text-[11.5px] sm:text-sm shrink-0">
+        <button type="button" class="tab-btn sm:shrink-0 whitespace-nowrap px-1.5 sm:px-4 py-2.5 font-semibold text-sky-400 border-b-2 border-sky-400 transition cursor-pointer text-center" data-tab="tab-spectrum">
+          <i class="fa-solid fa-table-cells mr-1 hidden sm:inline"></i><span class="sm:hidden">抗菌譜</span><span class="hidden sm:inline">抗菌譜總表 (8-1)</span>
         </button>
-        <button class="tab-btn px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 transition" data-tab="tab-resistant">
-          <i class="fa-solid fa-dna mr-1"></i> 抗藥機轉與新藥 (Part 2)
+        <button type="button" class="tab-btn sm:shrink-0 whitespace-nowrap px-1.5 sm:px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer text-center" data-tab="tab-resistant">
+          <i class="fa-solid fa-dna mr-1 hidden sm:inline"></i><span class="sm:hidden">抗藥機轉</span><span class="hidden sm:inline">抗藥機轉與新藥</span>
         </button>
-        <button class="tab-btn px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 transition" data-tab="tab-trials">
-          <i class="fa-solid fa-scale-balanced mr-1"></i> 2026 短療程與試驗 (Part 5)
+        <button type="button" class="tab-btn sm:shrink-0 whitespace-nowrap px-1.5 sm:px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer text-center" data-tab="tab-trials">
+          <i class="fa-solid fa-scale-balanced mr-1 hidden sm:inline"></i><span class="sm:hidden">實證試驗</span><span class="hidden sm:inline">2026 短療程與試驗</span>
         </button>
-        <button class="tab-btn px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 transition" data-tab="tab-mistakes">
-          <i class="fa-solid fa-skull-crossbones mr-1 text-rose-400"></i> 十大常犯錯誤 (Part 7)
+        <button type="button" class="tab-btn sm:shrink-0 whitespace-nowrap px-1.5 sm:px-4 py-2.5 font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent transition cursor-pointer text-center" data-tab="tab-mistakes">
+          <i class="fa-solid fa-skull-crossbones mr-1 text-rose-400 hidden sm:inline"></i><span class="sm:hidden">十大錯誤</span><span class="hidden sm:inline">十大常犯錯誤</span>
         </button>
       </div>
 
       <!-- Modal Content Body (Scrollable) -->
-      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-300">
-        
+      <div class="p-3.5 sm:p-5 overflow-y-auto space-y-3.5 text-xs sm:text-sm text-slate-300 flex-1 min-h-0">
+
         <!-- Tab 1: Spectrum -->
         <div id="tab-spectrum" class="tab-content block space-y-3">
-          <div class="bg-sky-950/40 p-3 rounded-xl border border-sky-800/60 text-sky-200 text-xs">
-            💡 <strong>光譜通則：</strong> GPC 覆蓋 1 > 2 > 3 代頭孢；GNB 覆蓋 3 > 2 > 1 代；4 代 (Cefepime) 兩邊都行；5 代 (Ceftaroline/Ceftobiprole) 往回打 MRSA！<strong>所有頭孢打不到 Enterococcus 與 Listeria！</strong>
+          <div class="bg-sky-950/40 p-3 rounded-xl border border-sky-800/60 text-sky-200 text-xs leading-relaxed">
+            💡 <strong>光譜通則：</strong> GPC 覆蓋 1 &gt; 2 &gt; 3 代頭孢；GNB 覆蓋 3 &gt; 2 &gt; 1 代；4 代 (Cefepime) 兩邊都行；5 代 (Ceftaroline/Ceftobiprole) 往回打 MRSA！<strong>所有頭孢打不到 Enterococcus 與 Listeria！</strong>
           </div>
-          <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-left border-collapse text-xs">
+          <div class="text-[11px] text-slate-500 sm:hidden flex items-center justify-end gap-1">
+            <i class="fa-solid fa-arrows-left-right"></i>
+            <span>可左右滑動查看完整表格</span>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/40">
+            <table class="w-full min-w-[700px] text-left border-collapse text-xs">
               <thead class="bg-slate-950 text-slate-300 font-bold border-b border-slate-800">
                 <tr>
-                  <th class="p-2.5">藥物</th>
-                  <th class="p-2.5">商品名</th>
-                  <th class="p-2.5">MRSA</th>
-                  <th class="p-2.5">MSSA</th>
-                  <th class="p-2.5">腸桿菌</th>
-                  <th class="p-2.5">綠膿 (PsA)</th>
-                  <th class="p-2.5">AB 菌</th>
-                  <th class="p-2.5">厭氧菌</th>
-                  <th class="p-2.5">BBB</th>
+                  <th class="p-2.5 whitespace-nowrap sticky left-0 bg-slate-950 z-10 border-r border-slate-800/80">藥物</th>
+                  <th class="p-2.5 whitespace-nowrap">商品名</th>
+                  <th class="p-2.5 whitespace-nowrap">MRSA</th>
+                  <th class="p-2.5 whitespace-nowrap">MSSA</th>
+                  <th class="p-2.5 whitespace-nowrap">腸桿菌</th>
+                  <th class="p-2.5 whitespace-nowrap">綠膿 (PsA)</th>
+                  <th class="p-2.5 whitespace-nowrap">AB 菌</th>
+                  <th class="p-2.5 whitespace-nowrap">厭氧菌</th>
+                  <th class="p-2.5 whitespace-nowrap">BBB</th>
                   <th class="p-2.5">致命盲點 / 特色</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-800 font-mono text-[11px]">
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Cefazolin</td>
-                  <td class="p-2 text-slate-400">Cefa</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-sky-300">+ (PECK)</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">否</td>
-                  <td class="p-2 font-sans text-slate-300">MSSA首選，外科預防，不過BBB</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Cefazolin</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Cefa</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-sky-300 whitespace-nowrap">+ (PECK)</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">否</td>
+                  <td class="p-2.5 font-sans text-slate-300">MSSA首選，外科預防，不過BBB</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Ceftriaxone</td>
-                  <td class="p-2 text-slate-400">Rocephin</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">可</td>
-                  <td class="p-2 font-sans text-slate-300">不可與含鈣輸液併用 (沉澱)</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Ceftriaxone</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Rocephin</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">可</td>
+                  <td class="p-2.5 font-sans text-slate-300">不可與含鈣輸液併用 (沉澱)</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Tazocin</td>
-                  <td class="p-2 text-slate-400">Pip/Tazo</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-amber-400">+</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">否</td>
-                  <td class="p-2 font-sans text-rose-300">MERINO證實不宜用於 ESBL 菌血症</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Tazocin</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Pip/Tazo</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-amber-400 whitespace-nowrap">+</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">否</td>
+                  <td class="p-2.5 font-sans text-rose-300">MERINO證實不宜用於 ESBL 菌血症</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Ertapenem</td>
-                  <td class="p-2 text-slate-400">Invanz</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">差</td>
-                  <td class="p-2 font-sans text-slate-300">ESBL 社區首選；打不到 PsA 與 AB菌！</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Ertapenem</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Invanz</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">差</td>
+                  <td class="p-2.5 font-sans text-slate-300">ESBL 社區首選；打不到 PsA 與 AB菌！</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Meropenem</td>
-                  <td class="p-2 text-slate-400">Mepem</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">可</td>
-                  <td class="p-2 font-sans text-slate-300">重症/CNS首選；讓 Depakine 濃度崩跌！</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Meropenem</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Mepem</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">可</td>
+                  <td class="p-2.5 font-sans text-slate-300">重症/CNS首選；讓 Depakine 濃度崩跌！</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Cefepime</td>
-                  <td class="p-2 text-slate-400">Maxipime</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">可</td>
-                  <td class="p-2 font-sans text-amber-300">AmpC首選；腎不全未調量易致癲癇昏迷</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Cefepime</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Maxipime</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">可</td>
+                  <td class="p-2.5 font-sans text-amber-300">AmpC首選；腎不全未調量易致癲癇昏迷</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Ceftobiprole</td>
-                  <td class="p-2 text-slate-400">Zevtera</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">否</td>
-                  <td class="p-2 font-sans text-sky-300">5代兼顧 MRSA + PsA，取得SAB適應症</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Ceftobiprole</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Zevtera</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">否</td>
+                  <td class="p-2.5 font-sans text-sky-300">5代兼顧 MRSA + PsA，取得SAB適應症</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Daptomycin</td>
-                  <td class="p-2 text-slate-400">Cubicin</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-emerald-400">+++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-rose-500">否</td>
-                  <td class="p-2 font-sans text-rose-400 font-bold">被Surfactant破壞，絕對不用於肺炎！</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Daptomycin</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Cubicin</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">+++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">否</td>
+                  <td class="p-2.5 font-sans text-rose-400 font-bold">被Surfactant破壞，絕對不用於肺炎！</td>
                 </tr>
                 <tr class="hover:bg-slate-800/40">
-                  <td class="p-2 font-sans font-bold text-white">Tigecycline</td>
-                  <td class="p-2 text-slate-400">Tygacil</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">-</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-emerald-400">++</td>
-                  <td class="p-2 text-rose-500">否</td>
-                  <td class="p-2 font-sans text-rose-400">老虎怕水：血/尿濃度極低，不可治BSI/UTI</td>
+                  <td class="p-2.5 font-sans font-bold text-white whitespace-nowrap sticky left-0 bg-slate-950/95 border-r border-slate-800/60">Tigecycline</td>
+                  <td class="p-2.5 text-slate-400 whitespace-nowrap">Tygacil</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">-</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-emerald-400 whitespace-nowrap">++</td>
+                  <td class="p-2.5 text-rose-500 whitespace-nowrap">否</td>
+                  <td class="p-2.5 font-sans text-rose-400">老虎怕水：血/尿濃度極低，不可治BSI/UTI</td>
                 </tr>
               </tbody>
             </table>
@@ -433,26 +540,26 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span class="text-xs px-2 py-0.5 rounded bg-blue-900 text-blue-200 font-bold">Class A (Serine)</span>
-              <p class="text-xs text-slate-300 mt-1"><strong>酵素：</strong> TEM, SHV, CTX-M (ESBL), KPC</p>
-              <p class="text-xs text-slate-400 mt-1"><strong>對策：</strong> ESBL首選 Carbapenem；KPC首選 <strong>Vaborbactam</strong> 或 <strong>Avibactam</strong> (Zavicefta)。</p>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed"><strong>酵素：</strong> TEM, SHV, CTX-M (ESBL), KPC</p>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed"><strong>對策：</strong> ESBL首選 Carbapenem；KPC首選 <strong>Vaborbactam</strong> 或 <strong>Avibactam</strong> (Zavicefta)。</p>
             </div>
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span class="text-xs px-2 py-0.5 rounded bg-rose-900 text-rose-200 font-bold">Class B (Metallo, MBL)</span>
-              <p class="text-xs text-slate-300 mt-1"><strong>酵素：</strong> NDM, VIM, IMP (依賴鋅離子)</p>
-              <p class="text-xs text-slate-400 mt-1"><strong>對策：</strong> 傳統抑制劑與Avibactam皆無效！唯一解：<strong>Aztreonam + Avibactam</strong> 或 <strong>Cefiderocol</strong>。</p>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed"><strong>酵素：</strong> NDM, VIM, IMP (依賴鋅離子)</p>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed"><strong>對策：</strong> 傳統抑制劑與Avibactam皆無效！唯一解：<strong>Aztreonam + Avibactam</strong> 或 <strong>Cefiderocol</strong>。</p>
             </div>
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span class="text-xs px-2 py-0.5 rounded bg-amber-900 text-amber-200 font-bold">Class C (AmpC)</span>
-              <p class="text-xs text-slate-300 mt-1"><strong>高風險三菌：</strong> E. cloacae, K. aerogenes, C. freundii</p>
-              <p class="text-xs text-slate-400 mt-1"><strong>對策：</strong> 避免3代頭孢與Tazocin；首選 <strong>Cefepime</strong> (若MIC≤2) 或 Carbapenem。</p>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed"><strong>高風險三菌：</strong> E. cloacae, K. aerogenes, C. freundii</p>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed"><strong>對策：</strong> 避免3代頭孢與Tazocin；首選 <strong>Cefepime</strong> (若MIC≤2) 或 Carbapenem。</p>
             </div>
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
               <span class="text-xs px-2 py-0.5 rounded bg-purple-900 text-purple-200 font-bold">Class D (OXA)</span>
-              <p class="text-xs text-slate-300 mt-1"><strong>酵素：</strong> OXA-48 (腸桿菌)、OXA-23/24/58 (AB菌)</p>
-              <p class="text-xs text-slate-400 mt-1"><strong>對策：</strong> OXA-48用 Avibactam；CRAB OXA首選 <strong>Sulbactam-durlobactam (Xacduro)</strong>。</p>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed"><strong>酵素：</strong> OXA-48 (腸桿菌)、OXA-23/24/58 (AB菌)</p>
+              <p class="text-xs text-slate-400 mt-1 leading-relaxed"><strong>對策：</strong> OXA-48用 Avibactam；CRAB OXA首選 <strong>Sulbactam-durlobactam (Xacduro)</strong>。</p>
             </div>
           </div>
-          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs">
+          <div class="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs leading-relaxed">
             <span class="text-sky-400 font-bold">口訣精華：</span> K看V (KPC→Vaborbactam) · O看A (OXA-48→Avibactam) · N看ATM (NDM→Aztreonam) · CRAB看D (Durlobactam)。
           </div>
         </div>
@@ -461,33 +568,33 @@
         <div id="tab-trials" class="tab-content hidden space-y-3">
           <h3 class="font-bold text-teal-300 text-sm">2026 短療程實證與里程碑試驗 (Landmark Trials)</h3>
           <div class="space-y-2 text-xs">
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <div class="flex items-center justify-between text-sky-300 font-bold">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-sky-300 font-bold">
                 <span>BALANCE Trial (NEJM 2025)</span>
                 <span class="text-emerald-400">菌血症 7天不劣於 14天</span>
               </div>
-              <p class="text-slate-400 mt-1">針對非 S. aureus 菌血症 (n=3,608)，前提為臨床穩定、感染源控制良好，7天療程死亡率不劣於14天。</p>
+              <p class="text-slate-400 mt-1 leading-relaxed">針對非 S. aureus 菌血症 (n=3,608)，前提為臨床穩定、感染源控制良好，7天療程死亡率不劣於14天。</p>
             </div>
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <div class="flex items-center justify-between text-rose-300 font-bold">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-rose-300 font-bold">
                 <span>MERINO Trial (JAMA 2018)</span>
                 <span class="text-rose-400">ESBL 菌血症 Tazocin 死亡率倍增！</span>
               </div>
-              <p class="text-slate-400 mt-1">即使藥敏報告 Tazocin 顯示 Susceptible，30天死亡率仍顯著高於 Meropenem (12.3% vs 3.7%)，因此嚴禁使用。</p>
+              <p class="text-slate-400 mt-1 leading-relaxed">即使藥敏報告 Tazocin 顯示 Susceptible，30天死亡率仍顯著高於 Meropenem (12.3% vs 3.7%)，因此嚴禁使用。</p>
             </div>
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <div class="flex items-center justify-between text-teal-300 font-bold">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-teal-300 font-bold">
                 <span>STOP-IT Trial (NEJM 2015)</span>
                 <span class="text-emerald-400">腹腔內感染 source control 後 4天</span>
               </div>
-              <p class="text-slate-400 mt-1">充分外科引流或手術後，抗生素使用 4 天即足夠，延長使用無額外益處。</p>
+              <p class="text-slate-400 mt-1 leading-relaxed">充分外科引流或手術後，抗生素使用 4 天即足夠，延長使用無額外益處。</p>
             </div>
-            <div class="p-2.5 bg-slate-950 rounded-lg border border-slate-800">
-              <div class="flex items-center justify-between text-indigo-300 font-bold">
+            <div class="p-3 bg-slate-950 rounded-xl border border-slate-800">
+              <div class="flex flex-wrap items-center justify-between gap-1 text-indigo-300 font-bold">
                 <span>ATTACK Trial (Lancet ID 2023)</span>
                 <span class="text-emerald-400">CRAB 首選 Sulbactam-durlobactam</span>
               </div>
-              <p class="text-slate-400 mt-1">相較 Colistin，Sulbactam-durlobactam + Carbapenem 治療嚴重 AB 菌感染具更佳治癒率且腎毒性極低。</p>
+              <p class="text-slate-400 mt-1 leading-relaxed">相較 Colistin，Sulbactam-durlobactam + Carbapenem 治療嚴重 AB 菌感染具更佳治癒率且腎毒性極低。</p>
             </div>
           </div>
         </div>
@@ -495,64 +602,74 @@
         <!-- Tab 4: Top 10 Mistakes -->
         <div id="tab-mistakes" class="tab-content hidden space-y-2">
           <h3 class="font-bold text-rose-400 text-sm">Part 7: PGY 最常犯的十個抗生素錯誤</h3>
-          <ul class="space-y-1.5 text-xs text-slate-300">
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">1. 治療無症狀菌尿 (ASB)：</strong> 長期導尿管尿液有菌但無全身症狀時不要打抗生素！(孕婦/泌尿處置除外)</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">2. 用 Daptomycin 治肺炎：</strong> 會被肺泡表面張力素 (Surfactant) 破壞而失活。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">3. 用 Tigecycline 治菌血症或尿路感染：</strong> 老虎怕水，血中與尿中濃度極低！</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">4. ESBL 菌血症用 Tazocin：</strong> MERINO 試驗證實死亡率大增，Carbapenem 才是首選。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">5. Tazocin / Mepem 再外加 Metronidazole：</strong> 厭氧菌覆蓋重複，浪費且增加副作用。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">6. 看到 Penicillin 過敏標籤直接跳後線：</strong> >90% 其實不過敏，頭孢交叉反應極低 (&lt;1-2%)。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">7. MSSA 繼續打 Vancomycin：</strong> Vancomycin 殺 MSSA 效率遠遜於 Cefazolin/Oxacillin。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">8. Ertapenem 用於 ICU 經驗性用藥：</strong> Ertapenem 打不到綠膿與 AB 菌，台灣 ICU 不適用。</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">9. 三天沒進步就一直升階：</strong> 先回頭找 Source control (引流、拔管) 而不是狂加藥！</li>
-            <li class="p-2 bg-slate-950 rounded border border-rose-900/40"><strong class="text-rose-400">10. 開藥時沒有寫預計療程：</strong> 需落實 48-72 小時 Antibiotic Time-out。</li>
+          <ul class="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">1. 治療無症狀菌尿 (ASB)：</strong> 長期導尿管尿液有菌但無全身症狀時不要打抗生素！(孕婦/泌尿處置除外)</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">2. 用 Daptomycin 治肺炎：</strong> 會被肺泡表面張力素 (Surfactant) 破壞而失活。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">3. 用 Tigecycline 治菌血症或尿路感染：</strong> 老虎怕水，血中與尿中濃度極低！</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">4. ESBL 菌血症用 Tazocin：</strong> MERINO 試驗證實死亡率大增，Carbapenem 才是首選。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">5. Tazocin / Mepem 再外加 Metronidazole：</strong> 厭氧菌覆蓋重複，浪費且增加副作用。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">6. 看到 Penicillin 過敏標籤直接跳後線：</strong> &gt;90% 其實不過敏，頭孢交叉反應極低 (&lt;1-2%)。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">7. MSSA 繼續打 Vancomycin：</strong> Vancomycin 殺 MSSA 效率遠遜於 Cefazolin/Oxacillin。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">8. Ertapenem 用於 ICU 經驗性用藥：</strong> Ertapenem 打不到綠膿與 AB 菌，台灣 ICU 不適用。</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">9. 三天沒進步就一直升階：</strong> 先回頭找 Source control (引流、拔管) 而不是狂加藥！</li>
+            <li class="p-2.5 bg-slate-950 rounded-xl border border-rose-900/40"><strong class="text-rose-400">10. 開藥時沒有寫預計療程：</strong> 需落實 48-72 小時 Antibiotic Time-out。</li>
           </ul>
         </div>
 
       </div>
 
       <!-- Modal Footer -->
-      <div class="px-5 py-3 bg-slate-950/90 border-t border-slate-800 flex justify-end">
-        <button id="btn-close-handbook-2" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold">
-          關閉速查手冊
+      <div class="px-4 sm:px-5 py-3 bg-slate-950/90 border-t border-slate-800 flex justify-end rounded-b-2xl shrink-0">
+        <button id="btn-close-handbook-2" type="button" class="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition cursor-pointer">
+          關閉手冊
         </button>
       </div>
     </div>
   </div>
 
-  <div id="summary-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl shadow-2xl p-6 text-center space-y-4">
-      <div class="w-16 h-16 mx-auto rounded-full bg-sky-950 border border-sky-600 flex items-center justify-center text-sky-400 text-3xl" id="summary-icon">
-        <i class="fa-solid fa-award"></i>
-      </div>
-      <h3 class="text-xl font-black text-white" id="summary-title">值班實戰完成！</h3>
-      <p class="text-sm text-slate-300" id="summary-desc">評估你在 2026 PGY 臨床抗生素決策中的綜合表現：</p>
-
-      <div class="grid grid-cols-2 gap-3 py-2 text-left">
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="text-slate-400 text-xs">總 AMS 積分</div>
-          <div id="summary-score" class="text-xl font-bold text-teal-400 mt-1">0 分</div>
+  <!-- Summary / Game Over Modal (Scroll-safe with intact borders) -->
+  <div id="summary-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700/90 w-full max-w-lg max-h-[90dvh] rounded-2xl shadow-2xl flex flex-col min-w-0">
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 min-h-0 text-center space-y-4">
+        <div class="w-14 h-14 mx-auto rounded-full bg-sky-950 border border-sky-600 flex items-center justify-center text-sky-400 text-2xl" id="summary-icon">
+          <i class="fa-solid fa-award"></i>
         </div>
-        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
-          <div class="text-slate-400 text-xs">臨床評價評級</div>
-          <div id="summary-rank" class="text-xl font-bold text-amber-400 mt-1">合格 PGY</div>
+        <div class="space-y-1">
+          <h3 class="text-lg sm:text-xl font-black text-white" id="summary-title">值班實戰完成！</h3>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed" id="summary-desc">評估你在 2026 PGY 臨床抗生素決策中的綜合表現：</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-left">
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 min-w-0">
+            <div class="text-slate-400 text-[11px]">AMS 積分 / 正確率</div>
+            <div class="flex items-baseline gap-2 mt-1 flex-wrap">
+              <span id="summary-score" class="text-lg sm:text-xl font-bold font-mono text-teal-400">0</span>
+              <span id="summary-accuracy" class="text-xs font-mono text-slate-400">0%</span>
+            </div>
+          </div>
+          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 min-w-0">
+            <div class="text-slate-400 text-[11px]">臨床評價</div>
+            <div id="summary-rank" class="text-sm sm:text-base font-bold text-amber-400 mt-1 leading-snug break-words">合格 PGY</div>
+          </div>
+        </div>
+
+        <div id="summary-feedback" class="text-xs text-slate-300 bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-left space-y-2 leading-relaxed">
+          <!-- feedback details -->
         </div>
       </div>
 
-      <div id="summary-feedback" class="text-xs text-slate-300 bg-slate-950 p-3 rounded-xl border border-slate-800 text-left space-y-1">
-        <!-- feedback details -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/75 rounded-b-2xl shrink-0">
+        <button id="btn-restart-game" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
+          重新挑戰值班
+        </button>
       </div>
-
-      <button id="btn-restart-game" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-slate-950 font-black text-sm shadow-lg transition">
-        重新挑戰值班輪迴 (New Shift)
-      </button>
     </div>
   </div>
 
-  <footer class="bg-slate-950 border-t border-slate-900 py-3 text-center text-xs text-slate-400 px-4">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>講義原著：黃品叡醫師《臨床抗生素基礎入門 2026 更新版》(大甲/苑裡李綜合醫院 泌尿科·重症醫學科) · 遊戲化改編 by 其仁藥師</span>
-      <span class="text-slate-400">僅供醫學教育模擬與臨床思維演練使用</span>
+  <footer class="bg-slate-950/80 border-t border-slate-900 py-2.5 text-center text-[11px] text-slate-500 px-4">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
+      <span>講義原著：黃品叡醫師《臨床抗生素基礎入門 2026 更新版》 · 遊戲化改編 by 其仁藥師</span>
+      <span>僅供醫學教育模擬與臨床思維演練</span>
     </div>
   </footer>
 
@@ -2410,17 +2527,23 @@
 
     let activeCases = [];
     let currentCaseIndex = 0;
+    let currentShuffledCards = [];
     let patientHp = 100;
     let doctorSanity = 100;
     let totalScore = 0;
+    let correctCount = 0;
     let answered = false;
+    let isGameOverPending = false;
     let mistakesLog = [];
 
     // DOM Elements
     const hudHp = document.getElementById('hud-patient-hp');
+    const hudHpPill = document.getElementById('hud-hp-pill');
     const hudSanity = document.getElementById('hud-doctor-sanity');
+    const hudSanityPill = document.getElementById('hud-sanity-pill');
     const hudScore = document.getElementById('hud-score');
     const hudStage = document.getElementById('hud-stage');
+    const hudProgressBar = document.getElementById('hud-progress-bar');
 
     const caseBadgeType = document.getElementById('case-badge-type');
     const caseBadgeRisk = document.getElementById('case-badge-risk');
@@ -2437,9 +2560,6 @@
 
     const cardHandContainer = document.getElementById('card-hand-container');
     const feedbackBanner = document.getElementById('feedback-banner');
-    const actionControls = document.getElementById('action-controls');
-    const btnNextCase = document.getElementById('btn-next-case');
-    const btnTopNextCase = document.getElementById('btn-top-next-case');
 
     // Handbook Modal Elements
     const handbookModal = document.getElementById('handbook-modal');
@@ -2451,7 +2571,10 @@
 
     // Summary Modal Elements
     const summaryModal = document.getElementById('summary-modal');
+    const summaryIcon = document.getElementById('summary-icon');
+    const summaryTitle = document.getElementById('summary-title');
     const summaryScore = document.getElementById('summary-score');
+    const summaryAccuracy = document.getElementById('summary-accuracy');
     const summaryRank = document.getElementById('summary-rank');
     const summaryDesc = document.getElementById('summary-desc');
     const summaryFeedback = document.getElementById('summary-feedback');
@@ -2507,7 +2630,7 @@
             const gain = ctx.createGain();
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(freq, now + idx * 0.08);
-            gain.gain.setValueAtTime(0.12, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.11, now + idx * 0.08);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.25);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -2529,7 +2652,7 @@
             const gain = ctx.createGain();
             osc.type = 'sawtooth';
             osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-            gain.gain.setValueAtTime(0.14, now + idx * 0.09);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.09);
             gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.22);
             osc.connect(gain);
             gain.connect(ctx.destination);
@@ -2542,28 +2665,69 @@
       },
       playCriticalWarning() {
         if (!this.enabled) return;
-        this.playTone(180, 'sawtooth', 0.4, 0.25);
+        this.playTone(180, 'sawtooth', 0.38, 0.22);
       }
     };
 
+    function shuffleArray(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function cleanRevealedInfo(text) {
+      if (!text) return '';
+      return text.replace(/^【診斷解析】\s*/, '').trim();
+    }
+
     function initGame() {
-      // Shuffle cases randomly for a fresh clinical run every game
-      activeCases = [...CLINICAL_CASES].sort(() => Math.random() - 0.5);
+      activeCases = shuffleArray(CLINICAL_CASES);
       currentCaseIndex = 0;
       patientHp = 100;
       doctorSanity = 100;
       totalScore = 0;
+      correctCount = 0;
+      isGameOverPending = false;
       mistakesLog = [];
+      summaryModal.classList.add('hidden');
       updateHud();
       loadCase(currentCaseIndex);
     }
 
     function updateHud() {
-      hudHp.textContent = `${Math.max(0, patientHp)} / 100`;
-      hudHp.className = `font-mono font-bold text-base ${patientHp <= 30 ? 'text-rose-500 pulse-danger' : patientHp <= 60 ? 'text-amber-400' : 'text-rose-400'}`;
-      hudSanity.textContent = `${Math.max(0, doctorSanity)}`;
-      hudScore.textContent = `${totalScore} 分`;
-      hudStage.textContent = `Case ${currentCaseIndex + 1} / ${activeCases.length}`;
+      const safeHp = Math.max(0, patientHp);
+      const safeSanity = Math.max(0, doctorSanity);
+      const total = activeCases.length || 30;
+      const stageNum = Math.min(currentCaseIndex + 1, total);
+
+      hudHp.textContent = `${safeHp}`;
+      hudHp.className = `font-mono font-bold text-xs sm:text-sm tabular-nums shrink-0 ${
+        safeHp <= 30 ? 'text-rose-400' : safeHp <= 60 ? 'text-amber-400' : 'text-rose-400'
+      }`;
+      hudHpPill.classList.toggle('hud-danger-pill', safeHp <= 30);
+
+      hudSanity.textContent = `${safeSanity}`;
+      hudSanityPill.classList.toggle('hud-danger-pill', safeSanity <= 30);
+
+      hudScore.textContent = `${totalScore}`;
+      hudStage.textContent = `${stageNum}/${total}`;
+
+      if (hudProgressBar) {
+        const pct = Math.min(100, (stageNum / total) * 100);
+        hudProgressBar.style.width = `${pct.toFixed(2)}%`;
+      }
+    }
+
+    function goToNextCase() {
+      if (isGameOverPending) {
+        showGameOver();
+        return;
+      }
+      currentCaseIndex++;
+      loadCase(currentCaseIndex);
     }
 
     function loadCase(index) {
@@ -2572,27 +2736,27 @@
         return;
       }
 
-      // 自動平滑滾動回頁面頂端，方便立即閱讀新病患的臨床資訊
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      answered = false;
-      const c = activeCases[index];
-
-      // Reset feedback and action buttons
-      feedbackBanner.classList.add('hidden');
-      feedbackBanner.innerHTML = '';
-      actionControls.classList.add('hidden');
-      if (btnTopNextCase) {
-        btnTopNextCase.classList.add('hidden');
-        btnTopNextCase.classList.remove('flex');
+      if (window.scrollY > 12) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
-      // Populate Case Meta with neutral sequential bed titles
+      answered = false;
+      isGameOverPending = false;
+      const c = activeCases[index];
+
+      // Reset feedback banner
+      feedbackBanner.classList.add('hidden');
+      feedbackBanner.innerHTML = '';
+
+      // Reset badge styles cleanly for each new bed
       caseBadgeType.textContent = c.type;
       caseBadgeRisk.textContent = c.risk;
+      caseBadgeRisk.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 leading-tight';
       caseSourceBadge.innerHTML = `<i class="fa-solid fa-location-crosshairs mr-1"></i>${c.source}`;
+      caseSourceBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800/90 text-slate-300 border border-slate-700/80 leading-tight';
+
       caseAvatar.innerHTML = `<i class="${c.avatar}"></i>`;
-      caseTitle.textContent = `病房值班照會 (第 ${String(index + 1).padStart(2, '0')} 床)`;
+      caseTitle.textContent = `第 ${String(index + 1).padStart(2, '0')} 床`;
       caseSummary.textContent = c.summary;
 
       // Grid Info
@@ -2604,53 +2768,55 @@
       // Culture & AST Box
       caseCultureStatus.textContent = c.cultureStatus;
       caseCultureDetails.innerHTML = c.cultureDetails.map(item => `
-        <div class="flex items-start gap-1.5 leading-snug">
-          <span class="text-sky-500 text-[10px] mt-0.5">•</span>
-          <span class="${item.highlight || 'text-slate-300'}">${item.text}</span>
+        <div class="flex items-start gap-1.5 leading-snug min-w-0">
+          <span class="text-sky-500 text-[10px] mt-0.5 shrink-0">•</span>
+          <span class="${item.highlight || 'text-slate-300'} min-w-0 break-words">${item.text}</span>
         </div>
       `).join('');
 
-      // Dynamic Shuffling: Fisher-Yates shuffle cards so the correct answer is NEVER always 'A'
-      const shuffledCards = [...c.cards].sort(() => Math.random() - 0.5);
-      shuffledCards.forEach((card, idx) => {
-        card.tag = `處方選擇 ${['A', 'B', 'C', 'D', 'E'][idx] || (idx + 1)}`;
-      });
+      // Fisher-Yates shuffle cards
+      currentShuffledCards = shuffleArray(c.cards).map((card, idx) => ({
+        ...card,
+        letter: ['A', 'B', 'C', 'D', 'E'][idx] || String(idx + 1)
+      }));
 
-      // Render Cards Hand
-      renderCardHand(shuffledCards);
+      renderCardHand(currentShuffledCards);
       updateHud();
     }
 
     function renderCardHand(cards) {
       cardHandContainer.innerHTML = '';
 
-      cards.forEach((card) => {
-        const cardEl = document.createElement('div');
-        cardEl.className = `card-glow group cursor-pointer bg-slate-900 hover:bg-slate-850 border border-slate-800 hover:border-sky-500/80 rounded-xl p-4 transition duration-200 flex flex-col justify-between relative overflow-hidden shadow-lg`;
-        
-        // Neutral Border top accent
-        cardEl.innerHTML = `
-          <div class="h-1 w-full absolute top-0 left-0 bg-slate-700 group-hover:bg-sky-500 transition"></div>
-          <div>
-            <div class="flex items-center justify-between text-[11px] mb-1.5">
-              <span class="text-sky-400 font-semibold tracking-wide uppercase">${card.category}</span>
-              <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-mono text-[10px] border border-slate-700">${card.tag}</span>
-            </div>
-            <h4 class="font-bold text-white text-sm sm:text-base group-hover:text-sky-300 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-capsules text-xs text-sky-400"></i>
-              <span>${card.name}</span>
-            </h4>
-            <p class="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">${card.spec}</p>
-          </div>
+      cards.forEach((card, idx) => {
+        const cardEl = document.createElement('button');
+        cardEl.type = 'button';
+        cardEl.dataset.cardIndex = String(idx);
+        cardEl.className = 'rx-card group w-full text-left rounded-xl px-2.5 py-2 sm:p-3.5 flex flex-col justify-between gap-1 sm:gap-2.5 min-w-0 cursor-pointer';
 
-          <div class="mt-4 pt-2.5 border-t border-slate-800/80 flex items-center justify-between">
-            <span class="text-[11px] text-slate-500 group-hover:text-slate-300 transition flex items-center gap-1">
-              <i class="fa-solid fa-hand-pointer text-sky-400"></i> 點選開立此處方
-            </span>
-            <span class="w-6 h-6 rounded-full bg-slate-800 group-hover:bg-sky-500 text-slate-400 group-hover:text-slate-950 flex items-center justify-center text-xs transition">
-              <i class="fa-solid fa-check"></i>
+        cardEl.innerHTML = `
+          <div class="flex items-start justify-between gap-2 min-w-0 w-full">
+            <div class="flex items-start gap-2 min-w-0 flex-1">
+              <span class="rx-letter w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-slate-800/95 border border-slate-700 text-sky-400 font-mono font-bold text-[11px] sm:text-xs flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                ${card.letter}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 sm:block">
+                  <h4 class="rx-name font-bold text-slate-100 text-[13px] sm:text-[15px] leading-snug transition-colors break-words">
+                    ${card.name}
+                  </h4>
+                  <div class="text-[10.5px] sm:text-[11px] text-sky-400/85 font-medium sm:mt-0.5 leading-tight break-words">
+                    ${card.category}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="rx-status shrink-0 mt-0.5 text-slate-600 text-xs sm:hidden">
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
             </span>
           </div>
+          <p class="pl-7 sm:pl-0 text-[11px] sm:text-xs text-slate-400 leading-snug sm:leading-relaxed break-words sm:pt-2 sm:border-t sm:border-slate-800/80 w-full">
+            ${card.spec}
+          </p>
         `;
 
         cardEl.addEventListener('click', () => {
@@ -2666,40 +2832,56 @@
       answered = true;
       const currentCase = activeCases[currentCaseIndex];
 
-      // Reveal diagnostic tags upon answer
+      // Subtle diagnostic badge elevation on answer
       if (currentCase.revealedInfo) {
-        caseBadgeRisk.textContent = currentCase.risk;
-        caseBadgeRisk.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-950 text-rose-300 border border-rose-800 animate-pulse";
-        caseSourceBadge.innerHTML = `<i class="fa-solid fa-crosshairs mr-1"></i>${currentCase.source}`;
-        caseSourceBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-950 text-teal-300 border border-teal-800";
+        caseBadgeRisk.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-950/90 text-rose-300 border border-rose-800/80 leading-tight';
+        caseSourceBadge.className = 'px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-950/90 text-teal-300 border border-teal-800/80 leading-tight';
       }
 
-      // Disable other cards styling
-      const allCards = cardHandContainer.children;
-      for (let c of allCards) {
-        c.classList.remove('card-glow', 'cursor-pointer');
-        c.classList.add('opacity-50', 'pointer-events-none');
-      }
-      element.classList.remove('opacity-50');
+      // Lock all cards and highlight outcome
+      const allCards = Array.from(cardHandContainer.children);
+      allCards.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('cursor-pointer');
+        const btnCard = currentShuffledCards[idx];
+        const statusSlot = btn.querySelector('.rx-status');
 
-      feedbackBanner.classList.remove('hidden');
+        if (btn === element) {
+          if (card.correct) {
+            btn.classList.add('is-correct');
+            if (statusSlot) {
+              statusSlot.className = 'rx-status shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+              statusSlot.innerHTML = '<i class="fa-solid fa-check mr-0.5"></i>正確';
+            }
+          } else {
+            btn.classList.add('is-wrong', 'trap-shake');
+            if (statusSlot) {
+              statusSlot.className = 'rx-status shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/50';
+              statusSlot.innerHTML = '<i class="fa-solid fa-xmark mr-0.5"></i>誤選';
+            }
+          }
+        } else if (!card.correct && btnCard && btnCard.correct) {
+          // Reveal the correct card clearly when user picked wrong
+          btn.classList.add('is-reveal');
+          if (statusSlot) {
+            statusSlot.className = 'rx-status shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+            statusSlot.innerHTML = '正解';
+          }
+        } else {
+          btn.classList.add('is-dimmed');
+          if (statusSlot) {
+            statusSlot.className = 'rx-status hidden';
+          }
+        }
+      });
+
+      const keyPoint = cleanRevealedInfo(currentCase.revealedInfo);
+      let isLastCase = currentCaseIndex + 1 >= activeCases.length;
 
       if (card.correct) {
         sound.playCorrect();
         totalScore += card.score;
-        element.classList.add('border-emerald-500', 'bg-emerald-950/30', 'ring-2', 'ring-emerald-500/50');
-
-        feedbackBanner.className = "bg-emerald-950/80 border border-emerald-600/80 text-emerald-200 rounded-xl p-4 shadow-xl space-y-2";
-        feedbackBanner.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2 font-bold text-emerald-400 text-base">
-              <i class="fa-solid fa-circle-check text-xl"></i>
-              <span>處方決策正確！獲得 +${card.score} AMS 積分</span>
-            </div>
-            <span class="text-xs font-mono bg-emerald-900/60 px-2 py-0.5 rounded text-emerald-300">${currentCase.revealedInfo || ''}</span>
-          </div>
-          <p class="text-xs sm:text-sm text-emerald-100 leading-relaxed">${card.feedback}</p>
-        `;
+        correctCount++;
       } else {
         sound.playWrong();
         totalScore += (card.score || 0);
@@ -2708,116 +2890,146 @@
         doctorSanity -= 15;
 
         mistakesLog.push({
-          caseTitle: `第 ${String(currentCaseIndex + 1).padStart(2, '0')} 床 (${currentCase.title})`,
-          revealedInfo: currentCase.revealedInfo,
+          caseTitle: `第 ${String(currentCaseIndex + 1).padStart(2, '0')} 床`,
+          revealedInfo: keyPoint,
           chosen: card.name,
           lesson: card.feedback
         });
 
-        element.classList.add('trap-shake', 'border-rose-500', 'bg-rose-950/40', 'ring-2', 'ring-rose-500/60');
         if (patientHp <= 30) {
           sound.playCriticalWarning();
         }
-
-        feedbackBanner.className = "bg-rose-950/90 border border-rose-600/80 text-rose-200 rounded-xl p-4 shadow-xl space-y-2";
-        feedbackBanner.innerHTML = `
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2 font-bold text-rose-400 text-base">
-              <i class="fa-solid fa-triangle-exclamation text-xl"></i>
-              <span>處方警訊！踩中臨床地雷 (病人 HP -${hpDmg})</span>
-            </div>
-            <span class="text-xs font-mono bg-rose-900/60 px-2 py-0.5 rounded text-rose-300">AMS 懲罰 ${card.score} 分</span>
-          </div>
-          <div class="text-xs text-amber-300 font-semibold mb-1">
-            <i class="fa-solid fa-circle-info mr-1"></i>${currentCase.revealedInfo || ''}
-          </div>
-          <p class="text-xs sm:text-sm text-rose-100 leading-relaxed">${card.feedback}</p>
-        `;
+        if (patientHp <= 0 || doctorSanity <= 0) {
+          isGameOverPending = true;
+        }
       }
 
       updateHud();
 
-      if (patientHp <= 0 || doctorSanity <= 0) {
-        setTimeout(() => {
-          showGameOver();
-        }, 1200);
-        return;
+      // Build sleek, minimal-noise Feedback Banner with inline Next button
+      const nextBtnLabel = isGameOverPending
+        ? '查看值班結算'
+        : isLastCase
+          ? '查看總結報告'
+          : '下一位病患';
+
+      const hpDmg = card.hpLoss || 20;
+      const scoreSign = card.score > 0 ? `+${card.score}` : `${card.score || 0}`;
+
+      const deltaBadges = card.correct
+        ? `<span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${scoreSign}</span>`
+        : `<div class="flex items-center gap-1.5 shrink-0">
+             <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">HP -${hpDmg}</span>
+             ${card.score ? `<span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-900/80 text-rose-300 border border-rose-500/30">${scoreSign}</span>` : ''}
+           </div>`;
+
+      feedbackBanner.classList.remove('hidden');
+      feedbackBanner.className = card.correct
+        ? 'feedback-enter rounded-2xl p-3.5 sm:p-4 bg-emerald-950/60 border border-emerald-500/60 text-emerald-100 shadow-xl space-y-2.5'
+        : 'feedback-enter rounded-2xl p-3.5 sm:p-4 bg-rose-950/65 border border-rose-500/65 text-rose-100 shadow-xl space-y-2.5';
+
+      feedbackBanner.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 font-bold text-sm sm:text-base ${card.correct ? 'text-emerald-300' : 'text-rose-300'}">
+            <i class="fa-solid ${card.correct ? 'fa-circle-check' : 'fa-triangle-exclamation'} text-base"></i>
+            <span>${card.correct ? '處方正確' : '處方警示'}</span>
+          </div>
+          ${deltaBadges}
+        </div>
+        ${keyPoint ? `
+          <div class="flex items-start gap-1.5 text-xs ${card.correct ? 'text-emerald-200/90' : 'text-amber-200'} bg-slate-950/45 border ${card.correct ? 'border-emerald-700/40' : 'border-rose-700/40'} rounded-lg px-2.5 py-1.5 leading-snug">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${card.correct ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">考點</span>
+            <span class="min-w-0 break-words">${keyPoint}</span>
+          </div>
+        ` : ''}
+        <p class="text-[13px] sm:text-sm leading-relaxed break-words ${card.correct ? 'text-emerald-50/95' : 'text-rose-50/95'}">${card.feedback}</p>
+        <div class="pt-2 border-t ${card.correct ? 'border-emerald-500/25' : 'border-rose-500/25'} flex items-center justify-between gap-3">
+          <span class="hidden sm:inline text-[11px] text-slate-400">按 Enter 繼續</span>
+          <button id="btn-inline-next" type="button" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-teal-400 hover:from-sky-300 hover:to-teal-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md shadow-sky-500/20 inline-flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer">
+            <span>${nextBtnLabel}</span>
+            <i class="fa-solid fa-arrow-right text-xs"></i>
+          </button>
+        </div>
+      `;
+
+      const inlineNextBtn = document.getElementById('btn-inline-next');
+      if (inlineNextBtn) {
+        inlineNextBtn.addEventListener('click', goToNextCase);
       }
 
-      actionControls.classList.remove('hidden');
-      if (btnTopNextCase) {
-        btnTopNextCase.classList.remove('hidden');
-        btnTopNextCase.classList.add('flex');
-      }
-    }
-
-    btnNextCase.addEventListener('click', () => {
-      currentCaseIndex++;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      loadCase(currentCaseIndex);
-    });
-
-    if (btnTopNextCase) {
-      btnTopNextCase.addEventListener('click', () => {
-        currentCaseIndex++;
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        loadCase(currentCaseIndex);
+      // Ensure feedback banner is smoothly visible without janky jumps
+      requestAnimationFrame(() => {
+        const rect = feedbackBanner.getBoundingClientRect();
+        const headerHeight = 88;
+        if (rect.top < headerHeight || rect.bottom > window.innerHeight) {
+          feedbackBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
       });
     }
 
     function showRunSummary() {
       summaryModal.classList.remove('hidden');
-      summaryScore.textContent = `${totalScore} 分`;
 
-      let rank = "優良 PGY (合格住院醫師)";
-      let rankColor = "text-sky-400";
-      let descText = "你已順利跑完所有個案！";
+      // Reset icon and title cleanly (fixes state after previous Game Over)
+      summaryIcon.innerHTML = '<i class="fa-solid fa-award"></i>';
+      summaryIcon.className = 'w-14 h-14 mx-auto rounded-full bg-sky-950 border border-sky-600 flex items-center justify-center text-sky-400 text-2xl';
+      summaryTitle.textContent = '值班實戰完成！';
+
+      const total = activeCases.length || 30;
+      const accuracyPct = Math.round((correctCount / total) * 100);
+      summaryScore.textContent = `${totalScore} 分`;
+      summaryAccuracy.textContent = `${correctCount}/${total} (${accuracyPct}%)`;
+
+      let rank = '優良 PGY';
+      let rankColor = 'text-sky-400';
+      let descText = '已完成全部 30 床臨床處方決策！';
 
       if (totalScore >= 2500) {
-        rank = "抗生素感染症總監 (ID Fellow / Attending 等級)";
-        rankColor = "text-emerald-400";
-        descText = "神乎其技！你完全內化了 2026 最新指引、MERINO / BALANCE / ATTACK trial 實證、抗真菌藥物盲區與台灣在地抗藥菌譜！值班完全不用怕！";
+        rank = '感染症總監 (ID Attending)';
+        rankColor = 'text-emerald-400';
+        descText = '完整掌握 2026 指引、關鍵實證試驗與台灣在地抗藥菌譜！';
       } else if (totalScore >= 1800) {
-        rank = "實力堅強的實戰 PGY (主治醫師強力靠山)";
-        rankColor = "text-teal-300";
-        descText = "表現優異！大部分關鍵核心觀念、抗真菌藥物穿透與組織盲點都清晰掌握，少數陷阱需再複習！";
+        rank = '實戰 PGY 主力';
+        rankColor = 'text-teal-300';
+        descText = '核心觀念與抗藥盲區表現優異，少數陷阱複習後即可滿分。';
       } else {
-        rank = "值班驚險過關 (建議詳讀速查本)";
-        rankColor = "text-amber-400";
-        descText = "完成了 30 關值班考驗，但踩中了部分高危險的抗生素與抗黴菌地雷！請參考下方回饋。";
+        rank = '值班驚險過關';
+        rankColor = 'text-amber-400';
+        descText = '完成 30 關考驗，建議檢視下方失誤考點強化記憶。';
       }
 
       summaryRank.textContent = rank;
-      summaryRank.className = `text-xl font-bold mt-1 ${rankColor}`;
+      summaryRank.className = `text-sm sm:text-base font-bold mt-1 leading-snug break-words ${rankColor}`;
       summaryDesc.textContent = descText;
 
-      // Append Sanity and Survival stats in the summary modal
       const sanityPercent = Math.max(0, doctorSanity);
       const hpPercent = Math.max(0, patientHp);
 
       if (mistakesLog.length > 0) {
         summaryFeedback.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] pb-1.5 border-b border-slate-800 text-slate-400">
-            <span>值班終局理智度：<strong class="text-amber-300 font-mono">${sanityPercent} / 100</strong></span>
-            <span>平均病人存活穩定度：<strong class="text-rose-400 font-mono">${hpPercent}%</strong></span>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pb-2 border-b border-slate-800 text-slate-400">
+            <span>終局理智：<strong class="text-amber-300 font-mono">${sanityPercent}</strong></span>
+            <span>病人穩定度：<strong class="text-rose-400 font-mono">${hpPercent}%</strong></span>
           </div>
-          <div class="font-bold text-rose-400 mb-1 pt-1.5">
-            <i class="fa-solid fa-clipboard-list mr-1"></i> 本次值班失誤紀錄與考點複習 (${mistakesLog.length} 處)：
+          <div class="font-bold text-rose-400 pt-1">
+            <i class="fa-solid fa-clipboard-list mr-1"></i>失誤考點複習 (${mistakesLog.length})
           </div>
-          ${mistakesLog.map((m) => `
-            <div class="py-1 text-slate-300">
-              <span class="text-amber-300 font-semibold">[${m.caseTitle}]</span> 誤選 <em>${m.chosen}</em>：
-              <div class="text-slate-400 text-[11px] mt-0.5">${m.lesson}</div>
-            </div>
-          `).join('')}
+          <div class="space-y-2">
+            ${mistakesLog.map((m) => `
+              <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800/80 text-slate-300">
+                <div class="text-amber-300 font-semibold">${m.caseTitle} · 誤選 ${m.chosen}</div>
+                <div class="text-slate-400 text-[11px] mt-0.5 leading-relaxed">${m.lesson}</div>
+              </div>
+            `).join('')}
+          </div>
         `;
       } else {
         summaryFeedback.innerHTML = `
           <div class="text-emerald-400 font-bold flex items-center gap-1.5">
-            <i class="fa-solid fa-trophy"></i> 完美通關！本次 30 關值班毫無任何處方失誤，達到 100% AMS 合格準則！
+            <i class="fa-solid fa-trophy"></i> 完美通關！30 關零失誤達成 100% AMS 準則！
           </div>
-          <div class="text-xs text-slate-400 mt-1">
-            PGY 理智度以滿分 100 分完封！精神狀況極佳，主治醫師與感染管制室給予最高榮譽評價！
+          <div class="text-xs text-slate-400">
+            病人穩定度與 PGY 理智度皆以滿分完封。
           </div>
         `;
       }
@@ -2825,56 +3037,64 @@
 
     function showGameOver() {
       summaryModal.classList.remove('hidden');
-      document.getElementById('summary-icon').innerHTML = `<i class="fa-solid fa-skull text-rose-500"></i>`;
-      document.getElementById('summary-icon').className = "w-16 h-16 mx-auto rounded-full bg-rose-950 border border-rose-600 flex items-center justify-center text-3xl";
-      
-      const isSanityDepleted = doctorSanity <= 0;
-      document.getElementById('summary-title').textContent = isSanityDepleted 
-        ? "PGY 理智度歸零：精神崩潰值班中斷！" 
-        : "敗血性休克惡化：值班中斷！";
-        
-      summaryScore.textContent = `${totalScore} 分`;
-      summaryRank.textContent = isSanityDepleted ? "值班超載 Burnout" : "處方致命盲點 (被感染科電飛)";
-      summaryRank.className = "text-xl font-bold mt-1 text-rose-500";
-      summaryDesc.textContent = isSanityDepleted
-        ? "連續踩中多次臨床抗藥性與毒性地雷，值班壓力過載引發精神崩潰！請重新整理思緒再出發！"
-        : "病患穩定度降至 0%，因致命處方錯誤造成病情不可逆進展。請重新翻閱白袍手冊再試一次！";
+      summaryIcon.innerHTML = '<i class="fa-solid fa-skull text-rose-400"></i>';
+      summaryIcon.className = 'w-14 h-14 mx-auto rounded-full bg-rose-950 border border-rose-600 flex items-center justify-center text-2xl';
 
-      summaryFeedback.innerHTML = mistakesLog.map(m => `
-        <div class="py-1 text-slate-300 text-xs">
-          <span class="text-rose-400 font-semibold">[${m.caseTitle}]</span>: ${m.lesson}
+      const isSanityDepleted = doctorSanity <= 0;
+      summaryTitle.textContent = isSanityDepleted ? '理智歸零：值班中斷' : '病情惡化：值班中斷';
+
+      const attempted = currentCaseIndex + 1;
+      const accuracyPct = attempted > 0 ? Math.round((correctCount / attempted) * 100) : 0;
+      summaryScore.textContent = `${totalScore} 分`;
+      summaryAccuracy.textContent = `${correctCount}/${attempted} (${accuracyPct}%)`;
+
+      summaryRank.textContent = isSanityDepleted ? '值班超載 Burnout' : '處方致命盲點';
+      summaryRank.className = 'text-sm sm:text-base font-bold mt-1 leading-snug break-words text-rose-400';
+      summaryDesc.textContent = isSanityDepleted
+        ? '連續踩中多次抗藥性與毒性地雷，請整理考點後重新挑戰。'
+        : '病人穩定度歸零，建議先查閱白袍手冊再重新值班。';
+
+      summaryFeedback.innerHTML = `
+        <div class="font-bold text-rose-400 pb-1">
+          <i class="fa-solid fa-clipboard-list mr-1"></i>本次失誤考點 (${mistakesLog.length})
         </div>
-      `).join('');
+        <div class="space-y-2">
+          ${mistakesLog.map(m => `
+            <div class="p-2 rounded-lg bg-slate-900/80 border border-slate-800/80 text-slate-300">
+              <div class="text-rose-300 font-semibold">${m.caseTitle} · 誤選 ${m.chosen}</div>
+              <div class="text-slate-400 text-[11px] mt-0.5 leading-relaxed">${m.lesson}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
     }
 
-    btnRestartGame.addEventListener('click', () => {
-      summaryModal.classList.add('hidden');
-      initGame();
-    });
+    // Event Listeners
+    btnRestartGame.addEventListener('click', initGame);
+    btnRestartRun.addEventListener('click', initGame);
 
-    btnRestartRun.addEventListener('click', () => {
-      initGame();
-    });
+    function closeHandbook() {
+      handbookModal.classList.add('hidden');
+    }
 
     btnShowHandbook.addEventListener('click', () => {
       handbookModal.classList.remove('hidden');
     });
-    btnCloseHandbook.addEventListener('click', () => {
-      handbookModal.classList.add('hidden');
-    });
-    btnCloseHandbook2.addEventListener('click', () => {
-      handbookModal.classList.add('hidden');
+    btnCloseHandbook.addEventListener('click', closeHandbook);
+    btnCloseHandbook2.addEventListener('click', closeHandbook);
+    handbookModal.addEventListener('click', (e) => {
+      if (e.target === handbookModal) closeHandbook();
     });
 
     tabButtons.forEach(btn => {
       btn.addEventListener('click', () => {
         const targetTab = btn.getAttribute('data-tab');
         tabButtons.forEach(b => {
-          b.classList.remove('text-sky-400', 'border-b-2', 'border-sky-400');
-          b.classList.add('text-slate-400');
+          b.classList.remove('text-sky-400', 'border-sky-400');
+          b.classList.add('text-slate-400', 'border-transparent');
         });
-        btn.classList.add('text-sky-400', 'border-b-2', 'border-sky-400');
-        btn.classList.remove('text-slate-400');
+        btn.classList.add('text-sky-400', 'border-sky-400');
+        btn.classList.remove('text-slate-400', 'border-transparent');
 
         tabContents.forEach(content => {
           if (content.id === targetTab) {
@@ -2891,16 +3111,38 @@
     btnSoundToggle.addEventListener('click', () => {
       sound.enabled = !sound.enabled;
       if (sound.enabled) {
-        soundIcon.className = "fa-solid fa-volume-high text-sky-400";
+        soundIcon.className = 'fa-solid fa-volume-high text-sky-400';
         sound.playTone(520, 'sine', 0.1);
       } else {
-        soundIcon.className = "fa-solid fa-volume-xmark text-slate-500";
+        soundIcon.className = 'fa-solid fa-volume-xmark text-slate-500';
       }
     });
 
-    window.onload = () => {
+    // Keyboard shortcuts (Desktop productivity)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !handbookModal.classList.contains('hidden')) {
+        closeHandbook();
+        return;
+      }
+      if (!handbookModal.classList.contains('hidden') || !summaryModal.classList.contains('hidden')) {
+        return;
+      }
+      if (!answered) {
+        const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+        const idx = keyMap[e.key.toLowerCase()];
+        if (idx !== undefined && currentShuffledCards[idx]) {
+          const cardEl = cardHandContainer.children[idx];
+          if (cardEl) handleCardSelect(currentShuffledCards[idx], cardEl);
+        }
+      } else if (e.key === 'Enter' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToNextCase();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
       initGame();
-    };
+    });
   </script>
 </body>
 </html>
