@@ -2,506 +2,1854 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>圖片轉ICO轉換器 (多重解析度)</title>
-    <!-- 載入 Tailwind CSS CDN -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>圖片轉 ICO 專家 — 多重解析度與 Favicon 製作工具</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
     <style>
-        /* 使用 Inter 字體 */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        body {
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-            background: radial-gradient(circle at top, #f8fafc 0%, #edf2f7 100%);
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
         }
-        /* 隱藏用於繪圖的 Canvas */
-        .hidden-canvas {
-            position: absolute;
-            left: -9999px;
-            top: -9999px;
-            visibility: hidden;
+
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
-        /* 棋盤格透明背景，用於精準呈現透明圖示 */
-        .transparency-grid {
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            -webkit-tap-highlight-color: transparent;
+            background: linear-gradient(160deg, #f8fafc 0%, #eef2ff 52%, #f1f5f9 100%);
+        }
+
+        /* 精緻內部捲軸（僅於極小視窗高度時作為安全後備） */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* 棋盤格透明背景 */
+        .bg-checker {
             background-color: #ffffff;
-            background-image: linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
-                              linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
-                              linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
-                              linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
-            background-size: 12px 12px;
-            background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+            background-image:
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 10px 10px;
+            background-position: 0 0, 0 5px, 5px -5px, -5px 0;
         }
-        /* 平滑進場動畫 */
-        .fade-in {
-            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        .bg-stage-light {
+            background-color: #ffffff;
         }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px) scale(0.99); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
+        .bg-stage-dark {
+            background-color: #0f172a;
         }
-        /* 骨架屏載入微動畫 */
-        .skeleton-shimmer {
-            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s infinite;
+
+        /* 拖曳上傳區 */
+        .drop-surface {
+            border: 1.5px dashed #cbd5e1;
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
         }
-        @keyframes shimmer {
-            0% { background-position: 200% 0; }
-            100% { background-position: -200% 0; }
+        .drop-surface:hover {
+            border-color: #818cf8;
+            background: #f5f7ff;
+        }
+        .drop-surface.dragover {
+            border-style: solid;
+            border-color: #4f46e5;
+            background: #eef2ff;
+            box-shadow: inset 0 0 0 2px rgba(79, 70, 229, 0.16);
+        }
+
+        /* 面板切換動畫 */
+        .tab-panel {
+            display: none;
+        }
+        .tab-panel.active {
+            display: flex;
+            animation: panelIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes panelIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 自訂範圍滑桿 */
+        input[type="range"].studio-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"].studio-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #4f46e5;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"].studio-range::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #4338ca;
+        }
+        input[type="range"].studio-range::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #4f46e5;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+            cursor: pointer;
+        }
+
+        /* 像素銳利預覽支援 */
+        .pixelated-img {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Toast 動畫 */
+        @keyframes toastSlide {
+            from { opacity: 0; transform: translate(-50%, 10px) scale(0.96); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .toast-show {
+            animation: toastSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* 極短手機螢幕微調（例如 iPhone SE 667px 或小螢幕 Android） */
+        @media (max-height: 700px) and (max-width: 1023px) {
+            .compact-header { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+            .compact-stage { padding: 0.5rem 0.625rem; }
+            .compact-panel { padding: 0.5rem 0.625rem; }
+            .compact-footer { padding-top: 0.45rem; padding-bottom: calc(0.45rem + var(--safe-bottom)); }
         }
     </style>
 </head>
-<body class="p-4 sm:p-8 min-h-screen flex items-center justify-center antialiased text-gray-800 selection:bg-indigo-500 selection:text-white">
+<body class="text-slate-800 antialiased select-none selection:bg-indigo-500 selection:text-white">
 
-    <div class="w-full max-w-2xl bg-white/95 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.06)] hover:shadow-[0_25px_60px_rgba(79,70,229,0.08)] rounded-3xl p-6 sm:p-10 border border-slate-100/80 transition-all duration-500">
-        <div class="text-center mb-8">
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 tracking-tight mb-3">
-                高畫質圖片轉 <span class="bg-gradient-to-r from-indigo-600 via-indigo-700 to-indigo-500 bg-clip-text text-transparent">ICO</span> 工具
-            </h1>
-            <p class="text-sm sm:text-base text-gray-500 max-w-md mx-auto leading-relaxed">請選擇 PNG, JPG 或 SVG 圖片。工具會自動產生多重解析度的 `.ico` 檔案。</p>
-        </div>
-
-        <!-- 檔案輸入區域 -->
-        <div class="mb-7" id="drop-zone-container">
-            <label for="image-input" class="block text-sm font-semibold text-gray-700 mb-2.5">
-                選擇圖片檔案 (PNG, JPG, SVG)
-            </label>
-            <div id="drop-zone" class="relative border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-2xl transition-all duration-300 p-7 bg-slate-50/60 hover:bg-indigo-50/30 group text-center cursor-pointer shadow-inner">
-                <!-- 點擊重設 value，避免二次選擇同名檔案時不觸發 onchange -->
-                <input type="file" id="image-input" accept="image/png, image/jpeg, image/svg+xml"
-                    class="block w-full text-sm text-gray-500
-                    file:mr-4 file:py-2.5 file:px-5 file:transition-all file:duration-200
-                    file:rounded-xl file:border-0
-                    file:text-sm file:font-semibold file:shadow-sm hover:file:shadow
-                    file:bg-indigo-50 file:text-indigo-600
-                    hover:file:bg-indigo-100 hover:file:scale-[1.02] cursor-pointer"
-                    onclick="this.value = null;"
-                    onchange="handleImageSelection()">
-                <p class="text-xs sm:text-sm text-gray-400 mt-3 font-medium transition-colors group-hover:text-indigo-600">或支援直接拖曳圖片至此區域 (Drag & Drop)</p>
+    <!-- 全域拖曳覆蓋提示層 -->
+    <div id="global-drop-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-indigo-950/35 backdrop-blur-xs p-4">
+        <div class="w-full max-w-md rounded-3xl border-2 border-dashed border-indigo-400 bg-white/95 px-6 py-10 text-center shadow-2xl">
+            <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4"/>
+                </svg>
             </div>
+            <p class="text-base font-bold text-slate-800">放開滑鼠即可載入圖片</p>
+            <p class="mt-1 text-xs text-slate-500">支援 PNG、JPG、SVG、WebP、GIF、BMP</p>
         </div>
+    </div>
 
-        <!-- 非正方形警告 (預設隱藏) -->
-        <div id="aspect-warning" class="hidden mb-6 p-4 bg-amber-50/80 rounded-2xl border border-amber-200/80 flex items-center shadow-sm transition-all duration-300">
-            <svg class="w-5 h-5 text-amber-500 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-            <p class="text-xs sm:text-sm text-amber-800 font-medium leading-normal">提醒您：上傳的圖片非正方形，轉換後可能會產生變形</p>
-        </div>
+    <!-- 主應用程式外殼：單頁無捲軸 100dvh 架構 -->
+    <div class="flex h-full w-full flex-col overflow-hidden" style="padding-top: var(--safe-top);">
 
-        <!-- 預覽與資訊 -->
-        <div id="preview-area" class="hidden flex flex-col items-center justify-center p-6 bg-slate-50/80 border border-slate-200/80 rounded-2xl mb-7 shadow-sm transition-all duration-300">
-            <h2 class="text-sm font-bold tracking-wide uppercase text-gray-400 mb-4">預覽圖</h2>
-            <div class="flex items-end justify-center space-x-6 sm:space-x-8 mb-4">
-                <div class="flex flex-col items-center group">
-                    <div class="transparency-grid rounded-xl p-1.5 border border-slate-200 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md">
-                        <img id="img-preview-16" class="w-6 h-6 object-contain" alt="16x16 預覽" title="16x16 Favicon">
+        <!-- 頂部應用列 -->
+        <header class="compact-header shrink-0 border-b border-slate-200/80 bg-white/85 backdrop-blur-md px-3 py-2 lg:px-6 lg:py-3">
+            <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-2">
+                <!-- 品牌識別 -->
+                <div class="flex min-w-0 items-center gap-2.5">
+                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25 lg:h-9 lg:w-9">
+                        <svg class="h-4.5 w-4.5 lg:h-5 lg:w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="18" height="18" rx="4"/>
+                            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 15l-4.5-4.5a1.5 1.5 0 00-2.12 0L6 19"/>
+                        </svg>
                     </div>
-                    <span class="text-xs text-gray-500 mt-2 font-medium">16x16</span>
-                </div>
-                <div class="flex flex-col items-center group">
-                    <div class="transparency-grid rounded-xl p-1.5 border border-slate-200 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md">
-                        <img id="img-preview-32" class="w-10 h-10 object-contain" alt="32x32 預覽" title="32x32 任務欄圖示">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="truncate text-sm font-extrabold tracking-tight text-slate-900 lg:text-base">
+                                圖片轉 <span class="text-indigo-600">ICO</span> 專家
+                            </h1>
+                            <span class="hidden rounded-full border border-indigo-200/80 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 sm:inline-flex">
+                                本機運算 · 隱私安全
+                            </span>
+                        </div>
+                        <p class="hidden text-xs text-slate-500 lg:block">多重解析度 ICO 封裝 · 智慧去變形裁切 · 一鍵匯出完整 Favicon 網站套組</p>
                     </div>
-                    <span class="text-xs text-gray-500 mt-2 font-medium">32x32</span>
                 </div>
-                <div class="flex flex-col items-center group">
-                    <div class="transparency-grid rounded-2xl p-2 border border-slate-200 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md">
-                        <img id="img-preview-48" class="w-14 h-14 object-contain" alt="48x48 預覽" title="48x48 桌面圖示">
+
+                <!-- 頂部快捷工具 -->
+                <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                    <button type="button" id="paste-btn" onclick="pasteFromClipboard()" title="從剪貼簿貼上圖片 (Ctrl+V)"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 active:scale-[0.98] lg:px-3 lg:py-2">
+                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <span>貼上</span>
+                        <kbd class="hidden rounded bg-slate-100 px-1.5 py-0.5 font-sans text-[10px] font-medium text-slate-500 sm:inline">Ctrl+V</kbd>
+                    </button>
+
+                    <button type="button" id="reset-btn" onclick="resetState()" disabled
+                        class="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 lg:px-3 lg:py-2">
+                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 1018.4 5.6"/>
+                        </svg>
+                        <span>重設</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 隱藏檔案輸入元件（避免原生樣式在手機溢位或裁切框線） -->
+        <input type="file" id="image-input" class="sr-only"
+            accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.svg,.webp,.gif,.bmp"
+            onclick="this.value = null;" onchange="handleFileInputChange()">
+
+        <!-- 主工作區：手機為垂直單頁不捲動，電腦為左右雙欄工作台 -->
+        <main class="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-2 px-3 py-2 lg:grid lg:grid-cols-12 lg:gap-5 lg:px-6 lg:py-4">
+
+            <!-- 左欄 / 手機上方：圖片來源與即時預覽舞台 -->
+            <section class="flex shrink-0 flex-col lg:col-span-5 lg:min-h-0">
+                <div class="compact-stage flex flex-col rounded-2xl border border-slate-200/90 bg-white/95 p-2.5 shadow-sm lg:h-full lg:p-4">
+
+                    <!-- 舞台標頭（單行不換行） -->
+                    <div class="mb-1.5 flex items-center justify-between gap-1.5 lg:mb-3">
+                        <div class="flex min-w-0 items-center gap-1.5">
+                            <span class="whitespace-nowrap text-xs font-bold tracking-wide text-slate-700 lg:text-sm">
+                                <span class="sm:hidden">即時預覽</span>
+                                <span class="hidden sm:inline">圖片來源與即時預覽</span>
+                            </span>
+                            <span id="aspect-badge" class="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 lg:px-2">
+                                <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+                                <span id="aspect-badge-text">非正方形</span>
+                            </span>
+                        </div>
+
+                        <!-- 預覽控制（載入後顯示） -->
+                        <div id="stage-controls" class="hidden shrink-0 items-center gap-1">
+                            <!-- 預覽視圖切換 -->
+                            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100/90 p-0.5 text-[10px] font-semibold lg:text-[11px]">
+                                <button type="button" id="view-sizes-btn" onclick="setPreviewView('sizes')"
+                                    class="rounded-md bg-white px-2 py-0.5 text-indigo-700 shadow-2xs transition">尺寸</button>
+                                <button type="button" id="view-browser-btn" onclick="setPreviewView('browser')"
+                                    class="rounded-md px-2 py-0.5 text-slate-500 transition hover:text-slate-700">分頁</button>
+                            </div>
+                            <!-- 底色切換 -->
+                            <div class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1" title="切換預覽底色">
+                                <button type="button" data-bg="checker" onclick="setPreviewBackdrop('checker')" aria-label="透明棋盤格"
+                                    class="backdrop-dot bg-checker h-3 w-3 rounded-full border border-slate-300 ring-2 ring-indigo-500 ring-offset-1 lg:h-3.5 lg:w-3.5"></button>
+                                <button type="button" data-bg="light" onclick="setPreviewBackdrop('light')" aria-label="淺色背景"
+                                    class="backdrop-dot h-3 w-3 rounded-full border border-slate-300 bg-white lg:h-3.5 lg:w-3.5"></button>
+                                <button type="button" data-bg="dark" onclick="setPreviewBackdrop('dark')" aria-label="深色背景"
+                                    class="backdrop-dot h-3 w-3 rounded-full border border-slate-500 bg-slate-900 lg:h-3.5 lg:w-3.5"></button>
+                            </div>
+                        </div>
                     </div>
-                    <span class="text-xs text-gray-500 mt-2 font-medium">48x48</span>
-                </div>
-            </div>
-            <p id="file-info" class="text-xs sm:text-sm text-gray-600 font-medium bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-slate-100"></p>
-        </div>
 
-        <!-- 自訂選項區域 -->
-        <div class="mb-7 bg-slate-50/70 p-6 rounded-2xl border border-slate-200/70 shadow-sm transition-all duration-300 hover:shadow-md hover:border-indigo-100">
-            <div class="mb-5">
-                <label class="block text-sm font-semibold text-gray-700 mb-3">選擇包含的解析度 (多選)</label>
-                <div class="flex flex-wrap gap-3 sm:gap-4" id="size-checkboxes">
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="16" checked class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">16x16</span>
-                    </label>
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="32" checked class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">32x32</span>
-                    </label>
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="48" checked class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">48x48</span>
-                    </label>
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="64" class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">64x64</span>
-                    </label>
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="128" class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">128x128</span>
-                    </label>
-                    <label class="inline-flex items-center px-3 py-1.5 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-indigo-300 cursor-pointer transition-all duration-200 hover:shadow">
-                        <input type="checkbox" value="256" class="rounded text-indigo-600 focus:ring-indigo-500 h-4 w-4">
-                        <span class="ml-2 text-xs sm:text-sm font-medium text-gray-700">256x256</span>
-                    </label>
-                </div>
-                <p class="text-xs text-gray-400 mt-2.5 leading-relaxed">提示：勾選越多尺寸，生成的 ICO 檔案會越大，但能提供更完美的跨設備體驗。</p>
-            </div>
-            <div>
-                <label for="filename-input" class="block text-sm font-semibold text-gray-700 mb-2">自訂匯出檔名</label>
-                <div class="flex items-center max-w-sm">
-                    <input type="text" id="filename-input" value="favicon" class="flex-1 block w-full rounded-xl border border-slate-300/80 shadow-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 text-sm px-3.5 py-2.5 transition duration-200 outline-none" placeholder="輸入檔名">
-                    <span class="ml-3 text-sm text-gray-500 font-semibold">.ico</span>
-                </div>
-            </div>
-        </div>
+                    <!-- 狀態 A：尚未載入圖片（上傳區） -->
+                    <div id="empty-dropzone" onclick="triggerFileSelect()" role="button" tabindex="0"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();triggerFileSelect();}"
+                        class="drop-surface group flex flex-1 cursor-pointer flex-col items-center justify-center rounded-xl px-4 py-3 text-center lg:py-8">
+                        <div class="mb-1.5 flex h-9 w-9 items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 text-indigo-600 transition group-hover:scale-105 group-hover:bg-indigo-100 lg:mb-4 lg:h-14 lg:w-14">
+                            <svg class="h-4.5 w-4.5 lg:h-7 lg:w-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 15V4m0 0L8 8m4-4l4 4"/>
+                            </svg>
+                        </div>
+                        <p class="text-xs font-bold text-slate-800 lg:text-sm">點擊選擇圖片，或直接拖曳 / 貼上</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500 lg:mt-1 lg:text-xs">支援 PNG · JPG · SVG · WebP · GIF · BMP</p>
+                        <div class="mt-2.5 hidden flex-wrap items-center justify-center gap-1.5 lg:flex">
+                            <span class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500">透明背景保留</span>
+                            <span class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500">漸進抗鋸齒縮放</span>
+                            <span class="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-500">最高 256×256 HD</span>
+                        </div>
+                    </div>
 
-        <!-- 轉換按鈕與結果區域 -->
-        <div class="flex flex-col space-y-4">
-            <div class="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4">
-                <button id="convert-button" onclick="startConversion()" disabled
-                    class="flex-1 py-3.5 px-6 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg hover:from-indigo-500 hover:to-indigo-600 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none disabled:active:scale-100">
-                    點擊轉換成 ICO 檔案
-                </button>
-                <button id="clear-button" onclick="resetState()" class="hidden sm:w-auto w-full py-3.5 px-6 bg-white text-gray-700 border border-slate-200 font-semibold rounded-xl shadow-sm hover:bg-slate-50 hover:shadow hover:border-slate-300 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]">
-                    清除重設
-                </button>
-            </div>
-            <div id="status-message" class="hidden transition-all duration-300">
-                <div class="flex flex-row items-center justify-center text-sm text-indigo-600 py-3 px-4 bg-indigo-50/70 rounded-xl border border-indigo-100/80 shadow-sm">
-                    <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span id="status-text" class="font-medium">正在處理中，請稍候...</span>
-                </div>
-            </div>
-            <div id="download-area" class="hidden text-center p-4 bg-emerald-50/90 rounded-2xl border border-emerald-200/80 shadow-sm transition-all duration-300">
-                <a id="download-link" href="#" download="favicon.ico"
-                    class="text-emerald-700 font-semibold hover:text-emerald-800 transition-all duration-200 flex items-center justify-center hover:scale-[1.01] active:scale-[0.99] text-sm sm:text-base">
-                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    轉換完成！點此下載 favicon.ico
-                </a>
-            </div>
-        </div>
+                    <!-- 狀態 B：已載入圖片（即時預覽與檔案資訊） -->
+                    <div id="loaded-stage" class="hidden min-h-0 flex-1 flex-col justify-between gap-1.5 lg:gap-3">
 
-        <!-- 繪圖用的 Canvas (隱藏) -->
-        <canvas id="conversion-canvas" class="hidden-canvas"></canvas>
+                        <!-- 預覽視圖 1：多尺寸預覽 -->
+                        <div id="preview-view-sizes" class="flex flex-1 flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50/70 px-2 py-1.5 lg:px-4 lg:py-5">
+                            <div class="flex w-full items-end justify-around gap-2 lg:justify-center lg:gap-6">
+                                <div class="flex flex-col items-center">
+                                    <div class="preview-frame bg-checker flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/90 shadow-2xs lg:h-11 lg:w-11">
+                                        <img id="preview-16" class="h-4 w-4 object-contain" alt="16x16 預覽">
+                                    </div>
+                                    <span class="mt-0.5 text-[10px] font-semibold text-slate-500 lg:mt-1 lg:text-[11px]">16px</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="preview-frame bg-checker flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/90 shadow-2xs lg:h-14 lg:w-14">
+                                        <img id="preview-32" class="h-8 w-8 object-contain" alt="32x32 預覽">
+                                    </div>
+                                    <span class="mt-0.5 text-[10px] font-semibold text-slate-500 lg:mt-1 lg:text-[11px]">32px</span>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <div class="preview-frame bg-checker flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200/90 shadow-2xs lg:h-16 lg:w-16">
+                                        <img id="preview-48" class="h-10 w-10 object-contain lg:h-12 lg:w-12" alt="48x48 預覽">
+                                    </div>
+                                    <span class="mt-0.5 text-[10px] font-semibold text-slate-500 lg:mt-1 lg:text-[11px]">48px</span>
+                                </div>
+                                <div class="hidden flex-col items-center sm:flex">
+                                    <div class="preview-frame bg-checker flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200/90 shadow-2xs lg:h-20 lg:w-20">
+                                        <img id="preview-64" class="h-14 w-14 object-contain lg:h-16 lg:w-16" alt="64x64 預覽">
+                                    </div>
+                                    <span class="mt-0.5 text-[10px] font-semibold text-slate-500 lg:mt-1 lg:text-[11px]">64px</span>
+                                </div>
+                            </div>
+                            <!-- 桌面版大圖預覽（128px） -->
+                            <div class="mt-4 hidden flex-col items-center lg:flex">
+                                <div class="preview-frame bg-checker flex h-32 w-32 items-center justify-center rounded-2xl border border-slate-200/90 p-2 shadow-sm">
+                                    <img id="preview-128" class="h-28 w-28 object-contain" alt="128x128 大圖預覽">
+                                </div>
+                                <span class="mt-1.5 text-[11px] font-medium text-slate-400">高解析度檢視 (128×128 實時套用外觀設定)</span>
+                            </div>
+                        </div>
+
+                        <!-- 預覽視圖 2：瀏覽器分頁與桌面捷徑模擬 -->
+                        <div id="preview-view-browser" class="hidden flex-1 flex-col justify-center gap-1.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-2 lg:gap-3.5 lg:p-4">
+                            <!-- 淺色瀏覽器分頁 -->
+                            <div class="overflow-hidden rounded-lg border border-slate-200 bg-slate-200/80 pt-1 px-2 lg:rounded-xl lg:pt-1.5">
+                                <div class="flex items-end gap-1.5">
+                                    <div class="flex max-w-[190px] items-center gap-1.5 rounded-t-md bg-white px-2 py-1 shadow-2xs lg:gap-2 lg:rounded-t-lg lg:px-2.5 lg:py-1.5">
+                                        <img id="mockup-tab-light" class="h-3.5 w-3.5 shrink-0 object-contain lg:h-4 lg:w-4" alt="淺色分頁 Favicon">
+                                        <span id="mockup-title-light" class="truncate text-[10px] font-semibold text-slate-700 lg:text-[11px]">我的網站分頁</span>
+                                        <span class="ml-auto text-[10px] text-slate-400">×</span>
+                                    </div>
+                                    <div class="hidden items-center gap-1.5 rounded-t-lg px-2 py-1.5 text-[11px] text-slate-500 sm:flex">
+                                        <span>新分頁</span>
+                                    </div>
+                                </div>
+                                <div class="h-1 bg-white lg:h-2"></div>
+                            </div>
+                            <!-- 深色瀏覽器分頁 -->
+                            <div class="overflow-hidden rounded-lg border border-slate-700 bg-slate-900 pt-1 px-2 lg:rounded-xl lg:pt-1.5">
+                                <div class="flex items-end gap-1.5">
+                                    <div class="flex max-w-[190px] items-center gap-1.5 rounded-t-md bg-slate-800 px-2 py-1 lg:gap-2 lg:rounded-t-lg lg:px-2.5 lg:py-1.5">
+                                        <img id="mockup-tab-dark" class="h-3.5 w-3.5 shrink-0 object-contain lg:h-4 lg:w-4" alt="深色分頁 Favicon">
+                                        <span id="mockup-title-dark" class="truncate text-[10px] font-semibold text-slate-100 lg:text-[11px]">深色模式分頁</span>
+                                        <span class="ml-auto text-[10px] text-slate-400">×</span>
+                                    </div>
+                                    <div class="hidden items-center gap-1.5 rounded-t-lg px-2 py-1.5 text-[11px] text-slate-400 sm:flex">
+                                        <span>新分頁</span>
+                                    </div>
+                                </div>
+                                <div class="h-1 bg-slate-800 lg:h-2"></div>
+                            </div>
+                            <!-- 桌面版：Windows 桌面圖示模擬 -->
+                            <div class="hidden items-center justify-center gap-6 rounded-xl border border-slate-200/80 bg-gradient-to-br from-sky-100/70 via-indigo-50/60 to-white py-3 lg:flex">
+                                <div class="flex flex-col items-center">
+                                    <img id="mockup-desktop-icon" class="h-12 w-12 object-contain drop-shadow-sm" alt="桌面捷徑預覽">
+                                    <span id="mockup-desktop-label" class="mt-1 max-w-[96px] truncate rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">favicon.ico</span>
+                                </div>
+                                <div class="text-left text-[11px] leading-relaxed text-slate-500">
+                                    <p class="font-semibold text-slate-700">實境對比檢查</p>
+                                    <p>確認淺色、深色分頁與桌面捷徑的辨識度。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 底部檔案摘要與更換按鈕（手機單行精簡版，電腦完整版） -->
+                        <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50/90 px-2.5 py-1 lg:px-3 lg:py-2">
+                            <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                <span id="source-format-tag" class="shrink-0 rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">PNG</span>
+                                <div class="flex min-w-0 items-baseline gap-1.5 lg:flex-col lg:gap-0">
+                                    <p id="source-name" class="truncate text-[11px] font-semibold text-slate-800 lg:text-xs">image.png</p>
+                                    <p id="source-meta" class="shrink-0 text-[10px] text-slate-500">512×512</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="triggerFileSelect()"
+                                class="shrink-0 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-indigo-600 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 active:scale-[0.98] lg:px-2.5">
+                                更換
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右欄 / 手機下方：統一分頁式專業設定面板 -->
+            <section class="flex min-h-0 flex-1 flex-col lg:col-span-7">
+                <div class="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200/90 bg-white/95 shadow-sm overflow-hidden">
+
+                    <!-- 一致性分頁導覽列 -->
+                    <div class="shrink-0 border-b border-slate-200/80 bg-slate-50/70 p-2 lg:px-4 lg:py-2.5">
+                        <div class="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200/90 bg-slate-100/90 p-1" role="tablist">
+                            <button type="button" role="tab" id="tab-btn-sizes" aria-selected="true" onclick="switchTab('sizes')"
+                                class="tab-btn flex items-center justify-center gap-1.5 rounded-lg bg-white px-2 py-1.5 text-xs font-bold text-indigo-700 shadow-2xs transition lg:py-2 lg:text-sm">
+                                <svg class="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10-2a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2v-4z"/>
+                                </svg>
+                                <span>尺寸設定</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-btn-style" aria-selected="false" onclick="switchTab('style')"
+                                class="tab-btn flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-800 lg:py-2 lg:text-sm">
+                                <svg class="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                                </svg>
+                                <span>外觀裁切</span>
+                            </button>
+                            <button type="button" role="tab" id="tab-btn-export" aria-selected="false" onclick="switchTab('export')"
+                                class="tab-btn flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-800 lg:py-2 lg:text-sm">
+                                <svg class="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                                </svg>
+                                <span>套組與代碼</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 分頁內容容器（所有欄位四邊保留安全內距，確保框線與 focus ring 絕不被裁切） -->
+                    <div class="compact-panel custom-scroll min-h-0 flex-1 overflow-y-auto px-3 py-2 lg:px-5 lg:py-4">
+
+                        <!-- ==================== TAB 1: 尺寸設定 ==================== -->
+                        <div id="tab-panel-sizes" class="tab-panel active flex-col gap-2 lg:h-full lg:justify-between lg:gap-4">
+                            <!-- 快速預設組 -->
+                            <div>
+                                <div class="mb-1 flex items-center justify-between lg:mb-1.5">
+                                    <span class="text-xs font-bold text-slate-700">快速解析度預設</span>
+                                    <span id="selected-count-badge" class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 lg:text-[11px]">已選 3 項</span>
+                                </div>
+                                <div class="grid grid-cols-4 gap-1.5">
+                                    <button type="button" data-preset="web" onclick="applyPreset('web')"
+                                        class="preset-btn rounded-xl border border-indigo-500 bg-indigo-50 px-1 py-1.5 text-center text-[11px] font-semibold text-indigo-700 transition lg:px-1.5 lg:py-2 lg:text-xs">
+                                        網頁標準
+                                    </button>
+                                    <button type="button" data-preset="windows" onclick="applyPreset('windows')"
+                                        class="preset-btn rounded-xl border border-slate-200 bg-white px-1 py-1.5 text-center text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-slate-50 lg:px-1.5 lg:py-2 lg:text-xs">
+                                        Win 全尺寸
+                                    </button>
+                                    <button type="button" data-preset="minimal" onclick="applyPreset('minimal')"
+                                        class="preset-btn rounded-xl border border-slate-200 bg-white px-1 py-1.5 text-center text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-slate-50 lg:px-1.5 lg:py-2 lg:text-xs">
+                                        極簡分頁
+                                    </button>
+                                    <button type="button" data-preset="hd" onclick="applyPreset('hd')"
+                                        class="preset-btn rounded-xl border border-slate-200 bg-white px-1 py-1.5 text-center text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-slate-50 lg:px-1.5 lg:py-2 lg:text-xs">
+                                        高畫質 HD
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 6 種解析度卡片 -->
+                            <div>
+                                <div class="mb-1 flex items-center justify-between lg:mb-1.5">
+                                    <span class="text-xs font-bold text-slate-700">包含的圖層解析度（多選）</span>
+                                    <span id="size-warning-inline" class="hidden text-[11px] font-semibold text-rose-600">請至少勾選 1 個尺寸</span>
+                                </div>
+                                <div id="size-grid" class="grid grid-cols-3 gap-1.5 lg:gap-2.5">
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-indigo-400 bg-indigo-50/70 px-2 py-1.5 transition hover:border-indigo-400 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="16" checked onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">16×16</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">瀏覽器分頁</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-indigo-400 bg-indigo-50/70 px-2 py-1.5 transition hover:border-indigo-400 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="32" checked onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">32×32</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">工作列圖示</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-indigo-400 bg-indigo-50/70 px-2 py-1.5 transition hover:border-indigo-400 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="48" checked onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">48×48</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">標準桌面</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-2 py-1.5 transition hover:border-indigo-300 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="64" onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">64×64</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">高 DPI 顯示</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-2 py-1.5 transition hover:border-indigo-300 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="128" onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">128×128</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">大圖示模式</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                    <label class="size-card flex cursor-pointer items-center rounded-xl border border-slate-200 bg-white px-2 py-1.5 transition hover:border-indigo-300 lg:px-3 lg:py-2.5">
+                                        <div class="flex min-w-0 items-center gap-1.5 lg:gap-2">
+                                            <input type="checkbox" value="256" onchange="onSizesChanged()" class="h-3.5 w-3.5 shrink-0 rounded border-slate-300 accent-indigo-600 lg:h-4 lg:w-4">
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-bold leading-tight text-slate-800 lg:text-sm">256×256</div>
+                                                <div class="truncate text-[10px] leading-tight text-slate-500">特大 HD 圖</div>
+                                            </div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- 匯出檔名設定（單一整合框線群組，絕無斷裂裁切） -->
+                            <div class="rounded-xl border border-slate-200/90 bg-slate-50/75 p-2 lg:p-3.5">
+                                <div class="mb-1 flex items-center justify-between lg:mb-1.5">
+                                    <label for="filename-input" class="text-xs font-bold text-slate-700">自訂匯出檔名</label>
+                                    <span id="filename-hint" class="text-[10px] text-slate-400 lg:text-[11px]">自動過濾非法字元</span>
+                                </div>
+                                <div class="flex w-full items-center overflow-hidden rounded-xl border border-slate-300 bg-white transition focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+                                    <input type="text" id="filename-input" value="favicon" maxlength="64" placeholder="輸入檔名，例如 favicon"
+                                        oninput="onFilenameChanged()"
+                                        class="min-w-0 flex-1 border-0 bg-transparent px-3 py-1.5 text-xs font-medium text-slate-800 outline-none lg:py-2 lg:text-sm">
+                                    <span id="filename-ext" class="shrink-0 border-l border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-500 lg:py-2 lg:text-sm">.ico</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ==================== TAB 2: 外觀裁切 ==================== -->
+                        <div id="tab-panel-style" class="tab-panel flex-col gap-2 lg:h-full lg:justify-between lg:gap-4">
+                            <!-- 比例適應模式 -->
+                            <div>
+                                <div class="mb-1 flex items-center justify-between lg:mb-1.5">
+                                    <span class="text-xs font-bold text-slate-700">非正方形比例處理</span>
+                                    <span class="text-[10px] text-slate-400 lg:text-[11px]">即時同步預覽</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 lg:gap-2">
+                                    <button type="button" data-fit="contain" onclick="setStyleOption('fit', 'contain')"
+                                        class="fit-btn rounded-xl border border-indigo-500 bg-indigo-50 px-2 py-1.5 text-left transition lg:py-2">
+                                        <div class="text-xs font-bold leading-tight text-indigo-700">等比留白</div>
+                                        <div class="text-[10px] leading-tight text-indigo-600/80">完整不變形</div>
+                                    </button>
+                                    <button type="button" data-fit="cover" onclick="setStyleOption('fit', 'cover')"
+                                        class="fit-btn rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-left transition hover:border-indigo-300 lg:py-2">
+                                        <div class="text-xs font-bold leading-tight text-slate-700">置中裁切</div>
+                                        <div class="text-[10px] leading-tight text-slate-500">滿版正方形</div>
+                                    </button>
+                                    <button type="button" data-fit="stretch" onclick="setStyleOption('fit', 'stretch')"
+                                        class="fit-btn rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-left transition hover:border-indigo-300 lg:py-2">
+                                        <div class="text-xs font-bold leading-tight text-slate-700">延展填滿</div>
+                                        <div class="text-[10px] leading-tight text-slate-500">拉伸至四邊</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 內距與圓角滑桿卡片（手機與電腦統一並排雙欄，節省高度且不捲動） -->
+                            <div class="grid grid-cols-2 gap-2.5 rounded-xl border border-slate-200/90 bg-slate-50/75 p-2 lg:gap-4 lg:p-3.5">
+                                <!-- 內距縮放 -->
+                                <div class="min-w-0">
+                                    <div class="mb-1 flex items-center justify-between gap-1 lg:mb-1.5">
+                                        <label for="padding-range" class="truncate text-[11px] font-bold text-slate-700 lg:text-xs">留白內距</label>
+                                        <span id="padding-val" class="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 lg:text-[11px]">0%</span>
+                                    </div>
+                                    <input type="range" id="padding-range" min="0" max="25" step="1" value="0"
+                                        oninput="setStyleOption('padding', parseInt(this.value, 10))"
+                                        class="studio-range">
+                                    <div class="mt-1 flex justify-between text-[10px] text-slate-400">
+                                        <span>0%</span>
+                                        <span class="hidden sm:inline">適中 12%</span>
+                                        <span>25%</span>
+                                    </div>
+                                </div>
+
+                                <!-- 圓角半徑 -->
+                                <div class="min-w-0">
+                                    <div class="mb-1 flex items-center justify-between gap-1 lg:mb-1.5">
+                                        <label for="radius-range" class="truncate text-[11px] font-bold text-slate-700 lg:text-xs">圓角裁切</label>
+                                        <span id="radius-val" class="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-indigo-600 lg:text-[11px]">0%</span>
+                                    </div>
+                                    <input type="range" id="radius-range" min="0" max="50" step="1" value="0"
+                                        oninput="setStyleOption('radius', parseInt(this.value, 10))"
+                                        class="studio-range">
+                                    <div class="mt-1 flex items-center justify-between gap-1">
+                                        <button type="button" onclick="setStyleOption('radius', 0)" class="flex-1 rounded border border-slate-200 bg-white py-0.5 text-[10px] font-semibold text-slate-600 hover:border-indigo-300">方</button>
+                                        <button type="button" onclick="setStyleOption('radius', 22)" class="flex-1 rounded border border-slate-200 bg-white py-0.5 text-[10px] font-semibold text-slate-600 hover:border-indigo-300">App</button>
+                                        <button type="button" onclick="setStyleOption('radius', 50)" class="flex-1 rounded border border-slate-200 bg-white py-0.5 text-[10px] font-semibold text-slate-600 hover:border-indigo-300">圓</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 背景底色 + 縮放演算法（精簡整合，手機完全零捲動） -->
+                            <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:gap-3">
+                                <!-- 輸出背景底色 -->
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:block lg:p-3">
+                                    <div class="shrink-0 text-[11px] font-bold text-slate-700 sm:mb-1.5 lg:text-xs">背景填色</div>
+                                    <div class="flex flex-wrap items-center justify-end gap-1 sm:justify-start lg:gap-1.5">
+                                        <button type="button" data-bgmode="transparent" onclick="setStyleOption('bgMode', 'transparent')"
+                                            class="bgmode-btn inline-flex items-center gap-1 rounded-lg border border-indigo-500 bg-indigo-50 px-1.5 py-1 text-[10px] font-semibold text-indigo-700 lg:px-2 lg:text-[11px]">
+                                            <span class="bg-checker h-2.5 w-2.5 rounded-xs border border-slate-300 lg:h-3 lg:w-3"></span>透明
+                                        </button>
+                                        <button type="button" data-bgmode="white" onclick="setStyleOption('bgMode', 'white')"
+                                            class="bgmode-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-600 hover:border-indigo-300 lg:px-2 lg:text-[11px]">
+                                            <span class="h-2.5 w-2.5 rounded-xs border border-slate-300 bg-white lg:h-3 lg:w-3"></span>純白
+                                        </button>
+                                        <button type="button" data-bgmode="dark" onclick="setStyleOption('bgMode', 'dark')"
+                                            class="bgmode-btn inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-600 hover:border-indigo-300 lg:px-2 lg:text-[11px]">
+                                            <span class="h-2.5 w-2.5 rounded-xs border border-slate-600 bg-slate-900 lg:h-3 lg:w-3"></span>深黑
+                                        </button>
+                                        <label class="bgmode-btn inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-600 hover:border-indigo-300 lg:px-2 lg:text-[11px]" data-bgmode="custom">
+                                            <input type="color" id="custom-bg-color" value="#4f46e5" onchange="setCustomBgColor(this.value)" oninput="setCustomBgColor(this.value)" class="h-3 w-3 cursor-pointer border-0 bg-transparent p-0 lg:h-3.5 lg:w-3.5">
+                                            <span>自訂</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- 縮放演算法 -->
+                                <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 sm:block lg:p-3">
+                                    <div class="shrink-0 text-[11px] font-bold text-slate-700 sm:mb-1.5 lg:text-xs">縮放品質</div>
+                                    <div class="grid flex-1 grid-cols-2 gap-1.5 sm:flex-none">
+                                        <button type="button" data-quality="smooth" onclick="setStyleOption('quality', 'smooth')"
+                                            class="quality-btn rounded-lg border border-indigo-500 bg-indigo-50 px-2 py-1 text-center text-[10px] font-semibold text-indigo-700 lg:text-[11px]">
+                                            漸進高畫質
+                                        </button>
+                                        <button type="button" data-quality="pixelated" onclick="setStyleOption('quality', 'pixelated')"
+                                            class="quality-btn rounded-lg border border-slate-200 bg-white px-2 py-1 text-center text-[10px] font-semibold text-slate-600 hover:border-indigo-300 lg:text-[11px]">
+                                            像素銳利風
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ==================== TAB 3: 套組與代碼 ==================== -->
+                        <div id="tab-panel-export" class="tab-panel h-full flex-col justify-between gap-2 lg:gap-4">
+                            <!-- 輸出格式選擇 -->
+                            <div class="shrink-0">
+                                <div class="mb-1 flex items-center justify-between lg:mb-1.5">
+                                    <span class="text-xs font-bold text-slate-700">選擇匯出方式</span>
+                                    <span class="text-[10px] text-slate-400 lg:text-[11px]">100% 離線封裝</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-1.5 lg:gap-2">
+                                    <button type="button" data-exportmode="ico" onclick="setExportMode('ico')"
+                                        class="exportmode-btn rounded-xl border border-indigo-500 bg-indigo-50/80 p-2 text-left transition lg:p-3">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="truncate text-xs font-bold text-indigo-700 lg:text-sm">多尺寸 .ICO</span>
+                                            <span class="shrink-0 whitespace-nowrap rounded bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">標準</span>
+                                        </div>
+                                        <p class="mt-0.5 text-[10px] leading-snug text-indigo-700/80 lg:text-[11px]">單檔整合勾選解析度，適用網站與 Win。</p>
+                                    </button>
+                                    <button type="button" data-exportmode="zip" onclick="setExportMode('zip')"
+                                        class="exportmode-btn rounded-xl border border-slate-200 bg-white p-2 text-left transition hover:border-indigo-300 lg:p-3">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="truncate text-xs font-bold text-slate-800 lg:text-sm">Favicon .ZIP</span>
+                                            <span class="shrink-0 whitespace-nowrap rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">全平台</span>
+                                        </div>
+                                        <p class="mt-0.5 text-[10px] leading-snug text-slate-500 lg:text-[11px]">含 ICO、Apple、Android 與 manifest。</p>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- HTML Favicon 嵌入代碼 -->
+                            <div class="flex min-h-[92px] flex-1 flex-col rounded-xl border border-slate-200/90 bg-slate-900 p-2 text-slate-100 lg:p-3.5">
+                                <div class="mb-1 flex shrink-0 items-center justify-between gap-2 lg:mb-1.5">
+                                    <span class="text-[11px] font-bold text-slate-300 lg:text-xs">HTML &lt;head&gt; 引用代碼</span>
+                                    <button type="button" id="copy-code-btn" onclick="copyHtmlSnippet()"
+                                        class="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-indigo-300 transition hover:border-indigo-400 hover:bg-slate-700 hover:text-white active:scale-[0.98] lg:py-1 lg:text-[11px]">
+                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                            <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+                                        </svg>
+                                        <span id="copy-code-text">複製代碼</span>
+                                    </button>
+                                </div>
+                                <pre id="html-snippet" class="custom-scroll m-0 min-h-0 flex-1 overflow-auto font-mono text-[10px] leading-snug text-indigo-200 select-text lg:text-[11px] lg:leading-relaxed"></pre>
+                            </div>
+
+                            <!-- 最近一次匯出明細（轉換完成後顯示） -->
+                            <div id="export-summary-bar" class="flex shrink-0 items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 lg:px-3 lg:py-2">
+                                <span id="export-summary-text" class="min-w-0 truncate font-medium">尚未匯出檔案，請先載入圖片並點擊下方按鈕。</span>
+                                <a id="manual-download-link" href="#" class="hidden shrink-0 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 py-1 text-[10px] font-bold text-white shadow-2xs transition hover:bg-emerald-700 lg:text-[11px]">
+                                    重新下載
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- 固定底部操作列（永遠可見，min-w-0 確保絕不撐爆右側框線） -->
+                    <div class="compact-footer shrink-0 border-t border-slate-200/80 bg-white px-2.5 py-2 lg:px-5 lg:py-3.5" style="padding-bottom: max(0.5rem, var(--safe-bottom));">
+                        <div class="flex w-full min-w-0 items-center gap-1.5 lg:gap-2">
+                            <button type="button" id="convert-btn" onclick="executeExport()" disabled
+                                class="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none lg:gap-2 lg:px-4 lg:py-3 lg:text-sm">
+                                <svg id="convert-icon" class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+                                </svg>
+                                <svg id="convert-spinner" class="hidden h-4 w-4 shrink-0 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                                <span id="convert-btn-text" class="truncate">請先選擇圖片以轉換 .ico</span>
+                            </button>
+
+                            <!-- 快捷切換下載另一種格式 -->
+                            <button type="button" id="alt-export-btn" onclick="executeAltExport()" disabled title="一鍵下載完整 Favicon 網站套組 (.zip)"
+                                class="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2.5 text-xs font-bold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 lg:gap-1.5 lg:px-4 lg:py-3 lg:text-sm">
+                                <svg class="h-3.5 w-3.5 shrink-0 lg:h-4 lg:w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                </svg>
+                                <span id="alt-export-text">套組 ZIP</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 浮動通知 Toast（不佔版面高度，不引起任何捲軸） -->
+    <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 z-50 hidden -translate-x-1/2 items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-semibold shadow-xl backdrop-blur-md lg:bottom-8">
+        <span id="toast-dot" class="h-2 w-2 shrink-0 rounded-full"></span>
+        <span id="toast-text" class="whitespace-nowrap"></span>
     </div>
 
     <script>
+        /* =====================================================================
+         * 圖片轉 ICO 專家 — 核心狀態與離線處理引擎
+         * ===================================================================== */
+
+        const state = {
+            sourceImage: null,
+            sourceFileName: '',
+            sourceFileSize: 0,
+            sourceFormat: '',
+            sourceWidth: 0,
+            sourceHeight: 0,
+            activeTab: 'sizes',
+            previewView: 'sizes',       // 'sizes' | 'browser'
+            previewBackdrop: 'checker', // 'checker' | 'light' | 'dark'
+            exportMode: 'ico',          // 'ico' | 'zip'
+            style: {
+                fit: 'contain',         // 'contain' | 'cover' | 'stretch'
+                padding: 0,             // 0 - 25 (%)
+                radius: 0,              // 0 - 50 (%)
+                bgMode: 'transparent',  // 'transparent' | 'white' | 'dark' | 'custom'
+                customBg: '#4f46e5',
+                quality: 'smooth',      // 'smooth' | 'pixelated'
+            },
+            currentBlobUrl: null,
+            lastDownloadName: '',
+        };
+
+        const PRESETS = {
+            web: [16, 32, 48],
+            windows: [16, 32, 48, 64, 128, 256],
+            minimal: [16, 32],
+            hd: [48, 128, 256],
+        };
+
+        const ACCEPTED_EXTS = ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'bmp'];
+
+        // DOM 參考
         const imageInput = document.getElementById('image-input');
-        const convertButton = document.getElementById('convert-button');
-        const previewArea = document.getElementById('preview-area');
-        const downloadArea = document.getElementById('download-area');
-        const downloadLink = document.getElementById('download-link');
-        const statusMessage = document.getElementById('status-message');
-        const canvas = document.getElementById('conversion-canvas');
-        const ctx = canvas.getContext('2d');
-        
-        let originalImage = null;
-        let currentBlobUrl = null; // 記錄目前建立的 Object URL，供即時銷毀防快取
+        const emptyDropzone = document.getElementById('empty-dropzone');
+        const loadedStage = document.getElementById('loaded-stage');
+        const stageControls = document.getElementById('stage-controls');
+        const aspectBadge = document.getElementById('aspect-badge');
+        const convertBtn = document.getElementById('convert-btn');
+        const convertBtnText = document.getElementById('convert-btn-text');
+        const convertIcon = document.getElementById('convert-icon');
+        const convertSpinner = document.getElementById('convert-spinner');
+        const altExportBtn = document.getElementById('alt-export-btn');
+        const altExportText = document.getElementById('alt-export-text');
+        const resetBtn = document.getElementById('reset-btn');
+        const filenameInput = document.getElementById('filename-input');
+        const filenameExt = document.getElementById('filename-ext');
+        const htmlSnippetEl = document.getElementById('html-snippet');
+        const manualDownloadLink = document.getElementById('manual-download-link');
+        const exportSummaryText = document.getElementById('export-summary-text');
+        const globalDropOverlay = document.getElementById('global-drop-overlay');
 
-        // --- 拖曳上傳 (Drag & Drop) 功能 ---
-        const dropZone = document.getElementById('drop-zone');
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, preventDefaults, false);
-        });
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        ['dragenter', 'dragover'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50'), false);
-        });
-        ['dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, () => dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50'), false);
-        });
-        dropZone.addEventListener('drop', handleDrop, false);
-        
-        function handleDrop(e) {
-            const dt = e.dataTransfer;
-            const files = dt.files;
-            if (files && files.length > 0) {
-                // 清理舊的狀態後指派新檔案
-                resetOldExportState();
-                imageInput.files = files;
-                handleImageSelection();
-            }
+        let toastTimer = null;
+        let previewRaf = null;
+        let dragCounter = 0;
+
+        /* =====================================================================
+         * 初始化與事件綁定
+         * ===================================================================== */
+        function init() {
+            updateHtmlSnippet();
+            syncSizeCardStyles();
+            updateActionButtons();
+            setupDragAndDrop();
+            setupClipboardPaste();
         }
 
-        // --- 核心修復：清理上一次匯出的狀態與記憶體，避免快取舊圖 ---
-        function resetOldExportState() {
-            if (currentBlobUrl) {
-                URL.revokeObjectURL(currentBlobUrl);
-                currentBlobUrl = null;
-            }
-            downloadLink.removeAttribute('href');
-            downloadArea.classList.add('hidden');
-            downloadArea.classList.remove('fade-in');
+        function triggerFileSelect() {
+            imageInput.click();
         }
 
-        // --- 清除按鈕重設功能 ---
-        function resetState() {
-            imageInput.value = '';
-            originalImage = null;
-            resetOldExportState();
-            
-            // 隱藏各個區塊並移除動畫 class
-            previewArea.classList.add('hidden');
-            previewArea.classList.remove('fade-in');
-            document.getElementById('aspect-warning').classList.add('hidden');
-            document.getElementById('aspect-warning').classList.remove('fade-in');
-            statusMessage.classList.add('hidden');
-            document.getElementById('clear-button').classList.add('hidden');
-            document.getElementById('clear-button').classList.remove('fade-in');
-            
-            convertButton.disabled = true;
-            document.getElementById('filename-input').value = 'favicon';
-            
-            // 重置預覽圖片 src 與釋放 Canvas 記憶體
-            const ids = ['img-preview-16', 'img-preview-32', 'img-preview-48'];
-            ids.forEach(id => {
-                const elem = document.getElementById(id);
-                elem.src = '';
-                elem.removeAttribute('src');
+        function setupDragAndDrop() {
+            // 局部拖曳區高亮
+            ['dragenter', 'dragover'].forEach(evt => {
+                emptyDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    emptyDropzone.classList.add('dragover');
+                });
             });
-            
-            canvas.width = 1;
-            canvas.height = 1;
-            ctx.clearRect(0, 0, 1, 1);
-        }
-
-        // 取得使用者選擇的尺寸清單
-        function getSelectedSizes() {
-            const checkboxes = document.querySelectorAll('#size-checkboxes input[type="checkbox"]:checked');
-            return Array.from(checkboxes).map(cb => parseInt(cb.value)).sort((a, b) => a - b);
-        }
-
-        /**
-         * 將 Base64 資料轉換為 ArrayBuffer
-         */
-        function base64ToArrayBuffer(base64) {
-            const binaryString = atob(base64.split(',')[1]);
-            const len = binaryString.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
-            }
-            return bytes.buffer;
-        }
-
-        /**
-         * 將圖片縮放並繪製到 Canvas，然後取得 PNG ArrayBuffer
-         */
-        function getPngData(size) {
-            return new Promise(resolve => {
-                canvas.width = size;
-                canvas.height = size;
-                ctx.clearRect(0, 0, size, size);
-
-                // 啟用高品質圖片平滑縮放
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = 'high';
-
-                // 繪製圖片並縮放
-                ctx.drawImage(originalImage, 0, 0, size, size);
-
-                // 取得 PNG 資料 URL
-                const dataUrl = canvas.toDataURL('image/png');
-                resolve(base64ToArrayBuffer(dataUrl));
-            });
-        }
-
-        /**
-         * 將多個 PNG ArrayBuffer 封裝成一個 ICO 檔案 (核心二進位結構)
-         */
-        function createIcoFile(pngBuffers, sizes) {
-            const numImages = sizes.length;
-            const imageSizeData = [];
-            pngBuffers.forEach((buffer, index) => {
-                imageSizeData.push({
-                    size: sizes[index],
-                    length: buffer.byteLength
+            ['dragleave', 'drop'].forEach(evt => {
+                emptyDropzone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    emptyDropzone.classList.remove('dragover');
                 });
             });
 
-            // 1. 計算總檔案大小和偏移量
-            let offset = 6 + (numImages * 16);
-            let totalLength = offset;
+            // 全視窗拖曳支援（已載入圖片時也能直接拖放替換）
+            window.addEventListener('dragenter', (e) => {
+                if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                    dragCounter++;
+                    globalDropOverlay.classList.remove('hidden');
+                    globalDropOverlay.classList.add('flex');
+                }
+            });
+            window.addEventListener('dragover', (e) => {
+                if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+                    e.preventDefault();
+                }
+            });
+            window.addEventListener('dragleave', () => {
+                dragCounter = Math.max(0, dragCounter - 1);
+                if (dragCounter === 0) {
+                    globalDropOverlay.classList.add('hidden');
+                    globalDropOverlay.classList.remove('flex');
+                }
+            });
+            window.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dragCounter = 0;
+                globalDropOverlay.classList.add('hidden');
+                globalDropOverlay.classList.remove('flex');
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    loadImageFile(files[0]);
+                }
+            });
+        }
 
-            for (const data of imageSizeData) {
-                data.offset = offset;
-                totalLength += data.length;
-                offset += data.length;
+        function setupClipboardPaste() {
+            window.addEventListener('paste', (e) => {
+                // 若正在檔名輸入框打字，且剪貼簿不是圖片，則不干擾文字貼上
+                const items = e.clipboardData && e.clipboardData.items;
+                if (!items) return;
+                for (const item of items) {
+                    if (item.type && item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        if (file) {
+                            e.preventDefault();
+                            loadImageFile(file, 'clipboard-image.png');
+                            return;
+                        }
+                    }
+                }
+            });
+        }
+
+        async function pasteFromClipboard() {
+            if (!navigator.clipboard || !navigator.clipboard.read) {
+                showToast('請直接按 Ctrl+V (或 Cmd+V) 貼上剪貼簿圖片', 'info');
+                return;
+            }
+            try {
+                const items = await navigator.clipboard.read();
+                for (const item of items) {
+                    const imgType = item.types.find(t => t.startsWith('image/'));
+                    if (imgType) {
+                        const blob = await item.getType(imgType);
+                        const ext = imgType.split('/')[1].replace('+xml', '') || 'png';
+                        const file = new File([blob], `clipboard-image.${ext}`, { type: imgType });
+                        loadImageFile(file);
+                        return;
+                    }
+                }
+                showToast('剪貼簿中沒有偵測到圖片', 'warning');
+            } catch (err) {
+                showToast('無法讀取剪貼簿，請改按 Ctrl+V 直接貼上', 'info');
+            }
+        }
+
+        /* =====================================================================
+         * 檔案載入與高解析 SVG 處理
+         * ===================================================================== */
+        function handleFileInputChange() {
+            const file = imageInput.files && imageInput.files[0];
+            if (file) {
+                loadImageFile(file);
+            }
+        }
+
+        function isSupportedImage(file) {
+            if (file.type && file.type.startsWith('image/')) {
+                const allowedTypes = [
+                    'image/png', 'image/jpeg', 'image/jpg',
+                    'image/svg+xml', 'image/webp', 'image/gif', 'image/bmp'
+                ];
+                if (allowedTypes.includes(file.type.toLowerCase())) return true;
+            }
+            const name = (file.name || '').toLowerCase();
+            const ext = name.includes('.') ? name.split('.').pop() : '';
+            return ACCEPTED_EXTS.includes(ext);
+        }
+
+        async function loadImageFile(file, fallbackName) {
+            if (!isSupportedImage(file)) {
+                showToast('不支援此檔案格式，請選擇 PNG / JPG / SVG / WebP / GIF / BMP', 'error');
+                return;
             }
 
-            // 2. 建立總 ArrayBuffer 和 DataView
-            const icoBuffer = new ArrayBuffer(totalLength);
+            revokeExportUrl();
+
+            const rawName = file.name || fallbackName || 'image.png';
+            const ext = rawName.includes('.') ? rawName.split('.').pop().toLowerCase() : (file.type.split('/')[1] || 'png').replace('+xml', '');
+            const isSvg = file.type === 'image/svg+xml' || ext === 'svg';
+
+            try {
+                let dataUrl;
+                let svgDims = null;
+
+                if (isSvg) {
+                    const svgText = await file.text();
+                    const parsed = prepareHighResSvg(svgText);
+                    dataUrl = parsed.dataUrl;
+                    svgDims = parsed.dims;
+                } else {
+                    dataUrl = await readFileAsDataUrl(file);
+                }
+
+                const img = await decodeImage(dataUrl);
+                const w = svgDims ? svgDims.width : (img.naturalWidth || img.width || 256);
+                const h = svgDims ? svgDims.height : (img.naturalHeight || img.height || 256);
+
+                if (w === 0 || h === 0) {
+                    throw new Error('圖片尺寸無效');
+                }
+
+                state.sourceImage = img;
+                state.sourceFileName = rawName;
+                state.sourceFileSize = file.size || 0;
+                state.sourceFormat = ext.toUpperCase().slice(0, 4);
+                state.sourceWidth = w;
+                state.sourceHeight = h;
+
+                // 顯示載入狀態 UI
+                emptyDropzone.classList.add('hidden');
+                loadedStage.classList.remove('hidden');
+                loadedStage.classList.add('flex');
+                stageControls.classList.remove('hidden');
+                stageControls.classList.add('flex');
+                resetBtn.disabled = false;
+
+                // 更新檔案摘要
+                document.getElementById('source-format-tag').textContent = state.sourceFormat;
+                document.getElementById('source-name').textContent = state.sourceFileName;
+                document.getElementById('source-meta').textContent =
+                    `${w} × ${h} px${state.sourceFileSize ? ' · ' + formatBytes(state.sourceFileSize) : ''}`;
+
+                // 更新非正方形狀態徽章
+                updateAspectBadge();
+
+                // 即時渲染所有預覽圖
+                schedulePreviewRender();
+                updateActionButtons();
+                showToast(`已載入 ${rawName} (${w}×${h})`, 'success');
+            } catch (err) {
+                console.error('載入圖片失敗:', err);
+                showToast('無法解析此圖片檔案，請確認檔案未損毀', 'error');
+            }
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('FileReader error'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function decodeImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('Image decode failed'));
+                img.src = src;
+            });
+        }
+
+        /**
+         * 確保無固定 width/height 的 SVG 仍能以高解析度向量化渲染（避免 256/512 模糊）
+         */
+        function prepareHighResSvg(svgText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(svgText, 'image/svg+xml');
+            const svgEl = doc.documentElement;
+            if (!svgEl || svgEl.nodeName.toLowerCase() !== 'svg') {
+                throw new Error('Invalid SVG');
+            }
+
+            let w = parseFloat(svgEl.getAttribute('width')) || 0;
+            let h = parseFloat(svgEl.getAttribute('height')) || 0;
+            const vb = svgEl.getAttribute('viewBox');
+
+            if ((!w || !h) && vb) {
+                const parts = vb.trim().split(/[\s,]+/).map(Number);
+                if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+                    w = parts[2];
+                    h = parts[3];
+                }
+            }
+            if (!w || !h) {
+                w = 512;
+                h = 512;
+            }
+
+            // 若原始尺寸小於 1024，等比放大輸出屬性供高清光柵化
+            const maxDim = Math.max(w, h);
+            const scale = maxDim < 1024 ? (1024 / maxDim) : 1;
+            const renderW = Math.round(w * scale);
+            const renderH = Math.round(h * scale);
+
+            if (!svgEl.getAttribute('viewBox')) {
+                svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            }
+            svgEl.setAttribute('width', String(renderW));
+            svgEl.setAttribute('height', String(renderH));
+
+            const serialized = new XMLSerializer().serializeToString(svgEl);
+            const encoded = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serialized);
+            return { dataUrl: encoded, dims: { width: Math.round(w), height: Math.round(h) } };
+        }
+
+        /* =====================================================================
+         * UI 狀態與分頁切換
+         * ===================================================================== */
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['sizes', 'style', 'export'].forEach(id => {
+                const btn = document.getElementById(`tab-btn-${id}`);
+                const panel = document.getElementById(`tab-panel-${id}`);
+                const isActive = id === tab;
+
+                btn.setAttribute('aria-selected', String(isActive));
+                if (isActive) {
+                    btn.className = 'tab-btn flex items-center justify-center gap-1.5 rounded-lg bg-white px-2 py-1.5 text-xs font-bold text-indigo-700 shadow-2xs transition lg:py-2 lg:text-sm';
+                    panel.classList.add('active');
+                } else {
+                    btn.className = 'tab-btn flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 transition hover:text-slate-800 lg:py-2 lg:text-sm';
+                    panel.classList.remove('active');
+                }
+            });
+        }
+
+        function setPreviewView(view) {
+            state.previewView = view;
+            const sizesPanel = document.getElementById('preview-view-sizes');
+            const browserPanel = document.getElementById('preview-view-browser');
+            const sizesBtn = document.getElementById('view-sizes-btn');
+            const browserBtn = document.getElementById('view-browser-btn');
+
+            if (view === 'sizes') {
+                sizesPanel.classList.remove('hidden');
+                sizesPanel.classList.add('flex');
+                browserPanel.classList.add('hidden');
+                browserPanel.classList.remove('flex');
+                sizesBtn.className = 'rounded-md bg-white px-2 py-0.5 text-indigo-700 shadow-2xs transition';
+                browserBtn.className = 'rounded-md px-2 py-0.5 text-slate-500 transition hover:text-slate-700';
+            } else {
+                sizesPanel.classList.add('hidden');
+                sizesPanel.classList.remove('flex');
+                browserPanel.classList.remove('hidden');
+                browserPanel.classList.add('flex');
+                browserBtn.className = 'rounded-md bg-white px-2 py-0.5 text-indigo-700 shadow-2xs transition';
+                sizesBtn.className = 'rounded-md px-2 py-0.5 text-slate-500 transition hover:text-slate-700';
+            }
+        }
+
+        function setPreviewBackdrop(mode) {
+            state.previewBackdrop = mode;
+            document.querySelectorAll('.preview-frame').forEach(el => {
+                el.classList.remove('bg-checker', 'bg-stage-light', 'bg-stage-dark');
+                if (mode === 'checker') el.classList.add('bg-checker');
+                else if (mode === 'light') el.classList.add('bg-stage-light');
+                else el.classList.add('bg-stage-dark');
+            });
+            document.querySelectorAll('.backdrop-dot').forEach(dot => {
+                const active = dot.dataset.bg === mode;
+                dot.classList.toggle('ring-2', active);
+                dot.classList.toggle('ring-indigo-500', active);
+                dot.classList.toggle('ring-offset-1', active);
+            });
+        }
+
+        function applyPreset(presetKey) {
+            const target = PRESETS[presetKey] || PRESETS.web;
+            document.querySelectorAll('#size-grid input[type="checkbox"]').forEach(cb => {
+                cb.checked = target.includes(parseInt(cb.value, 10));
+            });
+            onSizesChanged();
+        }
+
+        function getSelectedSizes() {
+            return Array.from(document.querySelectorAll('#size-grid input[type="checkbox"]:checked'))
+                .map(cb => parseInt(cb.value, 10))
+                .sort((a, b) => a - b);
+        }
+
+        function onSizesChanged() {
+            syncSizeCardStyles();
+            updateActionButtons();
+        }
+
+        function syncSizeCardStyles() {
+            const selected = getSelectedSizes();
+            document.querySelectorAll('#size-grid .size-card').forEach(card => {
+                const cb = card.querySelector('input[type="checkbox"]');
+                if (cb.checked) {
+                    card.classList.add('border-indigo-400', 'bg-indigo-50/70');
+                    card.classList.remove('border-slate-200', 'bg-white');
+                } else {
+                    card.classList.remove('border-indigo-400', 'bg-indigo-50/70');
+                    card.classList.add('border-slate-200', 'bg-white');
+                }
+            });
+
+            // 同步預設按鈕高亮
+            const selectedStr = selected.join(',');
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const match = (PRESETS[btn.dataset.preset] || []).join(',') === selectedStr;
+                if (match) {
+                    btn.className = 'preset-btn rounded-xl border border-indigo-500 bg-indigo-50 px-1 py-1.5 text-center text-[11px] font-semibold text-indigo-700 transition lg:px-1.5 lg:py-2 lg:text-xs';
+                } else {
+                    btn.className = 'preset-btn rounded-xl border border-slate-200 bg-white px-1 py-1.5 text-center text-[11px] font-semibold text-slate-600 transition hover:border-indigo-300 hover:bg-slate-50 lg:px-1.5 lg:py-2 lg:text-xs';
+                }
+            });
+
+            const countBadge = document.getElementById('selected-count-badge');
+            const warnInline = document.getElementById('size-warning-inline');
+            countBadge.textContent = `已選 ${selected.length} 項`;
+            if (selected.length === 0) {
+                countBadge.className = 'rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600';
+                warnInline.classList.remove('hidden');
+            } else {
+                countBadge.className = 'rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700';
+                warnInline.classList.add('hidden');
+            }
+        }
+
+        function setStyleOption(key, value) {
+            state.style[key] = value;
+
+            if (key === 'fit') {
+                document.querySelectorAll('.fit-btn').forEach(btn => {
+                    const active = btn.dataset.fit === value;
+                    btn.className = active
+                        ? 'fit-btn rounded-xl border border-indigo-500 bg-indigo-50 px-2 py-1.5 text-left transition lg:py-2'
+                        : 'fit-btn rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-left transition hover:border-indigo-300 lg:py-2';
+                    const title = btn.children[0];
+                    const desc = btn.children[1];
+                    title.className = active ? 'text-xs font-bold leading-tight text-indigo-700' : 'text-xs font-bold leading-tight text-slate-700';
+                    desc.className = active ? 'text-[10px] leading-tight text-indigo-600/80' : 'text-[10px] leading-tight text-slate-500';
+                });
+                updateAspectBadge();
+            } else if (key === 'padding') {
+                document.getElementById('padding-range').value = value;
+                document.getElementById('padding-val').textContent = `${value}%`;
+            } else if (key === 'radius') {
+                document.getElementById('radius-range').value = value;
+                document.getElementById('radius-val').textContent = `${value}%`;
+            } else if (key === 'bgMode') {
+                document.querySelectorAll('.bgmode-btn').forEach(el => {
+                    const active = el.dataset.bgmode === value;
+                    el.classList.toggle('border-indigo-500', active);
+                    el.classList.toggle('bg-indigo-50', active);
+                    el.classList.toggle('text-indigo-700', active);
+                    el.classList.toggle('border-slate-200', !active);
+                    el.classList.toggle('bg-white', !active);
+                    el.classList.toggle('text-slate-600', !active);
+                });
+            } else if (key === 'quality') {
+                document.querySelectorAll('.quality-btn').forEach(btn => {
+                    const active = btn.dataset.quality === value;
+                    btn.className = active
+                        ? 'quality-btn rounded-lg border border-indigo-500 bg-indigo-50 px-2 py-1 text-center text-[10px] font-semibold text-indigo-700 lg:text-[11px]'
+                        : 'quality-btn rounded-lg border border-slate-200 bg-white px-2 py-1 text-center text-[10px] font-semibold text-slate-600 hover:border-indigo-300 lg:text-[11px]';
+                });
+            }
+
+            schedulePreviewRender();
+        }
+
+        function setCustomBgColor(hex) {
+            state.style.customBg = hex;
+            setStyleOption('bgMode', 'custom');
+        }
+
+        function updateAspectBadge() {
+            if (!state.sourceImage || state.sourceWidth === state.sourceHeight) {
+                aspectBadge.classList.add('hidden');
+                aspectBadge.classList.remove('inline-flex');
+                return;
+            }
+            aspectBadge.classList.remove('hidden');
+            aspectBadge.classList.add('inline-flex');
+            if (state.style.fit === 'stretch') {
+                aspectBadge.className = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 lg:px-2';
+                aspectBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span><span>非正方形<span class="hidden sm:inline"> · 延展</span></span>';
+            } else if (state.style.fit === 'cover') {
+                aspectBadge.className = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 lg:px-2';
+                aspectBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span><span>非正方形<span class="hidden sm:inline"> · 裁切</span></span>';
+            } else {
+                aspectBadge.className = 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-indigo-200 bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 lg:px-2';
+                aspectBadge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-indigo-500"></span><span>非正方形<span class="hidden sm:inline"> · 留白</span></span>';
+            }
+        }
+
+        function setExportMode(mode) {
+            state.exportMode = mode;
+            document.querySelectorAll('.exportmode-btn').forEach(btn => {
+                const active = btn.dataset.exportmode === mode;
+                if (active) {
+                    btn.className = 'exportmode-btn rounded-xl border border-indigo-500 bg-indigo-50/80 p-2 text-left transition lg:p-3';
+                } else {
+                    btn.className = 'exportmode-btn rounded-xl border border-slate-200 bg-white p-2 text-left transition hover:border-indigo-300 lg:p-3';
+                }
+            });
+            filenameExt.textContent = mode === 'ico' ? '.ico' : '.zip';
+            updateActionButtons();
+        }
+
+        function getSanitizedBaseName() {
+            let val = (filenameInput.value || '').trim();
+            val = val.replace(/\.(ico|zip|png)$/i, '');
+            val = val.replace(/[\\/:*?"<>|\u0000-\u001F]/g, '').trim();
+            return val || 'favicon';
+        }
+
+        function onFilenameChanged() {
+            const base = getSanitizedBaseName();
+            document.getElementById('mockup-desktop-label').textContent = `${base}.ico`;
+            updateHtmlSnippet();
+            updateActionButtons();
+        }
+
+        function updateHtmlSnippet() {
+            const base = getSanitizedBaseName();
+            htmlSnippetEl.textContent = [
+                `<link rel="icon" href="/${base}.ico" sizes="any">`,
+                `<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">`,
+                `<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">`,
+                `<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">`,
+                `<link rel="manifest" href="/site.webmanifest">`
+            ].join('\n');
+        }
+
+        function updateActionButtons() {
+            const sizes = getSelectedSizes();
+            const hasImage = Boolean(state.sourceImage);
+            const hasSizes = sizes.length > 0;
+            const base = getSanitizedBaseName();
+
+            convertBtn.disabled = !(hasImage && hasSizes);
+            altExportBtn.disabled = !(hasImage && hasSizes);
+
+            if (!hasImage) {
+                convertBtnText.textContent = '請先選擇圖片以轉換 .ico';
+                altExportText.textContent = '套組 ZIP';
+                return;
+            }
+            if (!hasSizes) {
+                convertBtnText.textContent = '請至少勾選 1 個解析度';
+                return;
+            }
+
+            if (state.exportMode === 'ico') {
+                convertBtnText.textContent = `轉換並下載 ${base}.ico（${sizes.length} 尺寸）`;
+                altExportText.textContent = '套組 ZIP';
+                altExportBtn.title = '一鍵下載完整 Favicon 網站套組 (.zip)';
+            } else {
+                convertBtnText.textContent = `打包下載 ${base}-kit.zip（全平台套組）`;
+                altExportText.textContent = '單獨 ICO';
+                altExportBtn.title = '僅下載多尺寸 .ico 檔案';
+            }
+        }
+
+        /* =====================================================================
+         * 高畫質漸進縮放與圖示繪製引擎
+         * ===================================================================== */
+        function schedulePreviewRender() {
+            if (!state.sourceImage) return;
+            if (previewRaf) cancelAnimationFrame(previewRaf);
+            previewRaf = requestAnimationFrame(() => {
+                renderAllPreviews();
+                previewRaf = null;
+            });
+        }
+
+        function renderAllPreviews() {
+            if (!state.sourceImage) return;
+            const isPixel = state.style.quality === 'pixelated';
+
+            [16, 32, 48, 64, 128].forEach(sz => {
+                const el = document.getElementById(`preview-${sz}`);
+                if (!el) return;
+                const c = renderIconCanvas(state.sourceImage, sz);
+                const url = c.toDataURL('image/png');
+                el.src = url;
+                el.classList.toggle('pixelated-img', isPixel);
+
+                if (sz === 16) {
+                    const tLight = document.getElementById('mockup-tab-light');
+                    const tDark = document.getElementById('mockup-tab-dark');
+                    tLight.src = url;
+                    tDark.src = url;
+                    tLight.classList.toggle('pixelated-img', isPixel);
+                    tDark.classList.toggle('pixelated-img', isPixel);
+                }
+                if (sz === 48) {
+                    const desk = document.getElementById('mockup-desktop-icon');
+                    desk.src = url;
+                    desk.classList.toggle('pixelated-img', isPixel);
+                }
+            });
+        }
+
+        /**
+         * 繪製圓角矩形路徑（相容舊版 Safari）
+         */
+        function traceRoundedRect(ctx, x, y, w, h, r) {
+            const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        /**
+         * 多階段漸進降採樣（Step-down Lanczos-like scaling）
+         * 避免大圖直接繪製到 16×16 / 32×32 時產生鋸齒或細節流失
+         */
+        function drawProgressiveImage(targetCtx, img, sx, sy, sw, sh, dx, dy, dw, dh, quality) {
+            if (quality === 'pixelated') {
+                targetCtx.imageSmoothingEnabled = false;
+                targetCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+                return;
+            }
+
+            // 若無需大幅縮小（小於 2 倍），直接高畫質繪製
+            if (sw <= dw * 2 && sh <= dh * 2) {
+                targetCtx.imageSmoothingEnabled = true;
+                targetCtx.imageSmoothingQuality = 'high';
+                targetCtx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+                return;
+            }
+
+            // 先擷取裁切區域至工作畫布
+            let curW = Math.round(sw);
+            let curH = Math.round(sh);
+            let curCanvas = document.createElement('canvas');
+            curCanvas.width = curW;
+            curCanvas.height = curH;
+            let curCtx = curCanvas.getContext('2d');
+            curCtx.imageSmoothingEnabled = true;
+            curCtx.imageSmoothingQuality = 'high';
+            curCtx.drawImage(img, sx, sy, sw, sh, 0, 0, curW, curH);
+
+            // 每次減半直到接近目標尺寸
+            while (curW * 0.5 > dw && curH * 0.5 > dh) {
+                const nextW = Math.max(Math.round(dw), Math.round(curW * 0.5));
+                const nextH = Math.max(Math.round(dh), Math.round(curH * 0.5));
+                const nextCanvas = document.createElement('canvas');
+                nextCanvas.width = nextW;
+                nextCanvas.height = nextH;
+                const nextCtx = nextCanvas.getContext('2d');
+                nextCtx.imageSmoothingEnabled = true;
+                nextCtx.imageSmoothingQuality = 'high';
+                nextCtx.drawImage(curCanvas, 0, 0, curW, curH, 0, 0, nextW, nextH);
+                curCanvas = nextCanvas;
+                curW = nextW;
+                curH = nextH;
+            }
+
+            targetCtx.imageSmoothingEnabled = true;
+            targetCtx.imageSmoothingQuality = 'high';
+            targetCtx.drawImage(curCanvas, 0, 0, curW, curH, dx, dy, dw, dh);
+        }
+
+        /**
+         * 根據目前外觀設定（比例模式、內距、圓角、背景色、演算法）繪製指定尺寸畫布
+         */
+        function renderIconCanvas(img, size) {
+            const c = document.createElement('canvas');
+            c.width = size;
+            c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, size, size);
+
+            const { fit, padding, radius, bgMode, customBg, quality } = state.style;
+
+            ctx.save();
+
+            // 1. 套用圓角裁切遮罩
+            if (radius > 0) {
+                const rPx = (radius / 100) * size;
+                traceRoundedRect(ctx, 0, 0, size, size, rPx);
+                ctx.clip();
+            }
+
+            // 2. 填滿背景底色（若非透明）
+            if (bgMode !== 'transparent') {
+                ctx.fillStyle = bgMode === 'white' ? '#ffffff'
+                    : bgMode === 'dark' ? '#0f172a'
+                    : customBg;
+                ctx.fillRect(0, 0, size, size);
+            }
+
+            // 3. 計算內距後的可繪製正方形區域
+            const padPx = (padding / 100) * size;
+            const boxX = padPx;
+            const boxY = padPx;
+            const boxSize = Math.max(1, size - padPx * 2);
+
+            const srcW = img.naturalWidth || img.width || size;
+            const srcH = img.naturalHeight || img.height || size;
+
+            let sx = 0, sy = 0, sw = srcW, sh = srcH;
+            let dx = boxX, dy = boxY, dw = boxSize, dh = boxSize;
+
+            if (fit === 'contain') {
+                const scale = Math.min(boxSize / srcW, boxSize / srcH);
+                dw = srcW * scale;
+                dh = srcH * scale;
+                dx = boxX + (boxSize - dw) / 2;
+                dy = boxY + (boxSize - dh) / 2;
+            } else if (fit === 'cover') {
+                const side = Math.min(srcW, srcH);
+                sx = (srcW - side) / 2;
+                sy = (srcH - side) / 2;
+                sw = side;
+                sh = side;
+            }
+
+            drawProgressiveImage(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh, quality);
+            ctx.restore();
+
+            return c;
+        }
+
+        function canvasToPngBuffer(canvas) {
+            return new Promise((resolve, reject) => {
+                canvas.toBlob(async (blob) => {
+                    if (!blob) {
+                        reject(new Error('PNG 編碼失敗'));
+                        return;
+                    }
+                    try {
+                        const buf = await blob.arrayBuffer();
+                        resolve(buf);
+                    } catch (e) {
+                        reject(e);
+                    }
+                }, 'image/png');
+            });
+        }
+
+        /* =====================================================================
+         * 標準多解析度 ICO 二進位封裝器（Planes = 1, 32-bit RGBA PNG）
+         * ===================================================================== */
+        function createIcoBlob(pngBuffers, sizes) {
+            const count = sizes.length;
+            let offset = 6 + count * 16;
+            const entries = pngBuffers.map((buf, idx) => {
+                const item = { size: sizes[idx], length: buf.byteLength, offset };
+                offset += buf.byteLength;
+                return item;
+            });
+
+            const icoBuffer = new ArrayBuffer(offset);
             const view = new DataView(icoBuffer);
-            let byteOffset = 0;
+            let pos = 0;
 
-            // 3. 寫入 ICONDIR (Header) - 6 bytes
-            view.setUint16(byteOffset, 0, true); byteOffset += 2;
-            view.setUint16(byteOffset, 1, true); byteOffset += 2;
-            view.setUint16(byteOffset, numImages, true); byteOffset += 2;
+            // ICONDIR (6 bytes)
+            view.setUint16(pos, 0, true); pos += 2;     // Reserved
+            view.setUint16(pos, 1, true); pos += 2;     // Type: 1 = ICO
+            view.setUint16(pos, count, true); pos += 2; // Image count
 
-            // 4. 寫入 ICONDIRENTRY (Directory Entries) - N * 16 bytes
-            for (let i = 0; i < numImages; i++) {
-                const data = imageSizeData[i];
-                const dim = data.size === 256 ? 0 : data.size;
-                
-                view.setUint8(byteOffset, dim); byteOffset += 1;
-                view.setUint8(byteOffset, dim); byteOffset += 1;
-                view.setUint8(byteOffset, 0); byteOffset += 1;
-                view.setUint8(byteOffset, 0); byteOffset += 1;
-                view.setUint16(byteOffset, 0, true); byteOffset += 2;
-                view.setUint16(byteOffset, 32, true); byteOffset += 2;
-                view.setUint32(byteOffset, data.length, true); byteOffset += 4;
-                view.setUint32(byteOffset, data.offset, true); byteOffset += 4;
+            // ICONDIRENTRY (16 bytes each)
+            for (const entry of entries) {
+                const dim = entry.size >= 256 ? 0 : entry.size;
+                view.setUint8(pos, dim); pos += 1;              // Width
+                view.setUint8(pos, dim); pos += 1;              // Height
+                view.setUint8(pos, 0); pos += 1;                // ColorCount
+                view.setUint8(pos, 0); pos += 1;                // Reserved
+                view.setUint16(pos, 1, true); pos += 2;         // Color Planes (1 per spec)
+                view.setUint16(pos, 32, true); pos += 2;        // Bits per pixel (32-bit RGBA)
+                view.setUint32(pos, entry.length, true); pos += 4;
+                view.setUint32(pos, entry.offset, true); pos += 4;
             }
 
-            // 5. 寫入 PNG Data
-            const icoBytes = new Uint8Array(icoBuffer);
-            for (let i = 0; i < numImages; i++) {
-                const data = imageSizeData[i];
-                const pngBytes = new Uint8Array(pngBuffers[i]);
-                icoBytes.set(pngBytes, data.offset);
+            // PNG Payloads
+            const outBytes = new Uint8Array(icoBuffer);
+            for (let i = 0; i < count; i++) {
+                outBytes.set(new Uint8Array(pngBuffers[i]), entries[i].offset);
             }
 
             return new Blob([icoBuffer], { type: 'image/x-icon' });
         }
 
-        /**
-         * 處理檔案選擇事件
-         */
-        function handleImageSelection() {
-            // 每次載入新圖片時，務必先行清除舊下載連結與已快取的狀態
-            resetOldExportState();
-            
-            convertButton.disabled = true;
-            previewArea.classList.add('hidden');
-            previewArea.classList.remove('fade-in');
-            document.getElementById('aspect-warning').classList.add('hidden');
-            originalImage = null;
+        /* =====================================================================
+         * 零相依純 JS ZIP 封裝器（STORE Method + IEEE CRC-32）
+         * 用於一鍵打包完整 Favicon 網站套組，100% 離線可用
+         * ===================================================================== */
+        const CRC32_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c >>> 0;
+            }
+            return table;
+        })();
 
-            const file = imageInput.files[0];
-            if (!file) return;
+        function crc32(bytes) {
+            let c = 0xFFFFFFFF;
+            for (let i = 0; i < bytes.length; i++) {
+                c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+            }
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
 
-            if (file.type !== 'image/png' && file.type !== 'image/jpeg' && file.type !== 'image/svg+xml') {
-                document.getElementById('file-info').textContent = '錯誤：請選擇 PNG, JPG 或 SVG 檔案。';
-                previewArea.classList.remove('hidden');
-                previewArea.classList.add('fade-in');
+        function createZipBlob(files) {
+            const encoder = new TextEncoder();
+            const now = new Date();
+            const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+            const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+            const localParts = [];
+            const centralParts = [];
+            let localOffset = 0;
+
+            for (const f of files) {
+                const nameBytes = encoder.encode(f.name);
+                const dataBytes = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data);
+                const checksum = crc32(dataBytes);
+
+                // Local File Header (30 bytes + name)
+                const lfh = new ArrayBuffer(30 + nameBytes.length);
+                const lv = new DataView(lfh);
+                lv.setUint32(0, 0x04034B50, true);
+                lv.setUint16(4, 20, true);          // Version needed
+                lv.setUint16(6, 0x0800, true);      // UTF-8 filename flag
+                lv.setUint16(8, 0, true);           // Compression: 0 (STORE)
+                lv.setUint16(10, dosTime, true);
+                lv.setUint16(12, dosDate, true);
+                lv.setUint32(14, checksum, true);
+                lv.setUint32(18, dataBytes.length, true);
+                lv.setUint32(22, dataBytes.length, true);
+                lv.setUint16(26, nameBytes.length, true);
+                lv.setUint16(28, 0, true);
+                new Uint8Array(lfh, 30).set(nameBytes);
+
+                localParts.push(new Uint8Array(lfh), dataBytes);
+
+                // Central Directory Header (46 bytes + name)
+                const cdh = new ArrayBuffer(46 + nameBytes.length);
+                const cv = new DataView(cdh);
+                cv.setUint32(0, 0x02014B50, true);
+                cv.setUint16(4, 20, true);          // Version made by
+                cv.setUint16(6, 20, true);          // Version needed
+                cv.setUint16(8, 0x0800, true);      // UTF-8 flag
+                cv.setUint16(10, 0, true);          // STORE
+                cv.setUint16(12, dosTime, true);
+                cv.setUint16(14, dosDate, true);
+                cv.setUint32(16, checksum, true);
+                cv.setUint32(20, dataBytes.length, true);
+                cv.setUint32(24, dataBytes.length, true);
+                cv.setUint16(28, nameBytes.length, true);
+                cv.setUint16(30, 0, true);
+                cv.setUint16(32, 0, true);
+                cv.setUint16(34, 0, true);
+                cv.setUint16(36, 0, true);
+                cv.setUint32(38, 0, true);
+                cv.setUint32(42, localOffset, true);
+                new Uint8Array(cdh, 46).set(nameBytes);
+
+                centralParts.push(new Uint8Array(cdh));
+                localOffset += 30 + nameBytes.length + dataBytes.length;
+            }
+
+            const centralSize = centralParts.reduce((acc, part) => acc + part.length, 0);
+
+            // End of Central Directory Record (22 bytes)
+            const eocd = new ArrayBuffer(22);
+            const ev = new DataView(eocd);
+            ev.setUint32(0, 0x06054B50, true);
+            ev.setUint16(4, 0, true);
+            ev.setUint16(6, 0, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, centralSize, true);
+            ev.setUint32(16, localOffset, true);
+            ev.setUint16(20, 0, true);
+
+            return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: 'application/zip' });
+        }
+
+        /* =====================================================================
+         * 匯出流程（單一 ICO 或完整 Favicon ZIP 套組）
+         * ===================================================================== */
+        function executeExport() {
+            runExportPipeline(state.exportMode);
+        }
+
+        function executeAltExport() {
+            const altMode = state.exportMode === 'ico' ? 'zip' : 'ico';
+            runExportPipeline(altMode);
+        }
+
+        async function runExportPipeline(mode) {
+            if (!state.sourceImage) {
+                showToast('請先選擇一張圖片', 'warning');
+                return;
+            }
+            const sizes = getSelectedSizes();
+            if (sizes.length === 0) {
+                showToast('請至少勾選 1 個解析度', 'warning');
                 return;
             }
 
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                const img = new Image();
-                img.onload = () => {
-                    originalImage = img;
-                    convertButton.disabled = false;
-                    displayPreviews(img);
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        /**
-         * 顯示不同尺寸的預覽圖
-         */
-        function displayPreviews(img) {
-            previewArea.classList.remove('hidden');
-            previewArea.classList.add('fade-in');
-            
-            const clearBtn = document.getElementById('clear-button');
-            clearBtn.classList.remove('hidden');
-            clearBtn.classList.add('fade-in');
-            
-            // 檢查是否為正方形
-            const aspectWarning = document.getElementById('aspect-warning');
-            if (img.width !== img.height) {
-                aspectWarning.classList.remove('hidden');
-                aspectWarning.classList.add('fade-in');
-            } else {
-                aspectWarning.classList.add('hidden');
-                aspectWarning.classList.remove('fade-in');
-            }
-
-            document.getElementById('file-info').textContent = `原始圖片尺寸: ${img.width}x${img.height} 像素`;
-
-            const sizes = [16, 32, 48];
-            const ids = ['img-preview-16', 'img-preview-32', 'img-preview-48'];
-
-            sizes.forEach((size, index) => {
-                const previewImg = document.getElementById(ids[index]);
-                canvas.width = size;
-                canvas.height = size;
-                ctx.clearRect(0, 0, size, size);
-                
-                ctx.imageSmoothingEnabled = true;
-                ctx.imageSmoothingQuality = 'high';
-                
-                ctx.drawImage(img, 0, 0, size, size);
-                previewImg.src = canvas.toDataURL('image/png');
-            });
-        }
-
-        /**
-         * 開始轉換流程
-         */
-        async function startConversion() {
-            if (!originalImage) return;
-
-            const selectedSizes = getSelectedSizes();
-            if (selectedSizes.length === 0) {
-                return;
-            }
-
-            // 確保轉換開始前清除先前的 Blob URL
-            resetOldExportState();
-
-            convertButton.disabled = true;
-            document.getElementById('status-text').textContent = '正在處理中，請稍候...';
-            document.getElementById('status-text').classList.remove('text-red-500');
-            statusMessage.classList.remove('hidden');
-            statusMessage.classList.add('fade-in');
+            setBusyState(true);
+            revokeExportUrl();
 
             try {
-                // 1. 取得所有目標尺寸的 PNG 資料 (ArrayBuffer 形式)
+                const base = getSanitizedBaseName();
                 const pngBuffers = [];
-                for (const size of selectedSizes) {
-                    const buffer = await getPngData(size);
-                    pngBuffers.push(buffer);
+                for (const sz of sizes) {
+                    const c = renderIconCanvas(state.sourceImage, sz);
+                    pngBuffers.push(await canvasToPngBuffer(c));
                 }
 
-                // 2. 封裝成 ICO 檔案 Blob
-                const icoBlob = createIcoFile(pngBuffers, selectedSizes);
+                const icoBlob = createIcoBlob(pngBuffers, sizes);
+                let finalBlob = icoBlob;
+                let finalFileName = `${base}.ico`;
+                let summaryMsg = '';
 
-                // 3. 建立全域管控的下載連結
-                currentBlobUrl = URL.createObjectURL(icoBlob);
-                
-                // 取得自訂檔名
-                let filename = document.getElementById('filename-input').value.trim();
-                if (!filename) filename = 'favicon';
-                
-                downloadLink.href = currentBlobUrl;
-                downloadLink.download = `${filename}.ico`;
-                downloadLink.innerHTML = `<svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    轉換完成！點此下載 ${filename}.ico`;
-                
-                downloadArea.classList.remove('hidden');
-                downloadArea.classList.add('fade-in');
+                if (mode === 'zip') {
+                    const icoArrayBuf = await icoBlob.arrayBuffer();
+                    const png16 = await canvasToPngBuffer(renderIconCanvas(state.sourceImage, 16));
+                    const png32 = await canvasToPngBuffer(renderIconCanvas(state.sourceImage, 32));
+                    const png180 = await canvasToPngBuffer(renderIconCanvas(state.sourceImage, 180));
+                    const png192 = await canvasToPngBuffer(renderIconCanvas(state.sourceImage, 192));
+                    const png512 = await canvasToPngBuffer(renderIconCanvas(state.sourceImage, 512));
 
-            } catch (error) {
-                console.error("ICO 轉換失敗:", error);
-                document.getElementById('status-text').textContent = '轉換過程中發生錯誤，請檢查檔案格式。';
-                document.getElementById('status-text').classList.add('text-red-500');
+                    const manifestJson = JSON.stringify({
+                        name: base,
+                        short_name: base,
+                        icons: [
+                            { src: '/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+                            { src: '/android-chrome-512x512.png', sizes: '512x512', type: 'image/png' }
+                        ],
+                        theme_color: '#ffffff',
+                        background_color: '#ffffff',
+                        display: 'standalone'
+                    }, null, 2);
+
+                    const enc = new TextEncoder();
+                    finalBlob = createZipBlob([
+                        { name: `${base}.ico`, data: icoArrayBuf },
+                        { name: 'favicon-16x16.png', data: png16 },
+                        { name: 'favicon-32x32.png', data: png32 },
+                        { name: 'apple-touch-icon.png', data: png180 },
+                        { name: 'android-chrome-192x192.png', data: png192 },
+                        { name: 'android-chrome-512x512.png', data: png512 },
+                        { name: 'site.webmanifest', data: enc.encode(manifestJson) },
+                        { name: 'head-snippet.html', data: enc.encode(htmlSnippetEl.textContent + '\n') }
+                    ]);
+                    finalFileName = `${base}-favicon-kit.zip`;
+                    summaryMsg = `已打包 ${finalFileName}（${formatBytes(finalBlob.size)} · 共 8 檔）`;
+                } else {
+                    summaryMsg = `已完成 ${finalFileName}（${formatBytes(finalBlob.size)} · ${sizes.join('/')}px）`;
+                }
+
+                state.currentBlobUrl = URL.createObjectURL(finalBlob);
+                state.lastDownloadName = finalFileName;
+
+                // 更新手動重新下載連結（純文字設定，杜絕 XSS）
+                manualDownloadLink.href = state.currentBlobUrl;
+                manualDownloadLink.download = finalFileName;
+                manualDownloadLink.classList.remove('hidden');
+                exportSummaryText.textContent = summaryMsg;
+
+                // 自動觸發下載
+                triggerDownload(state.currentBlobUrl, finalFileName);
+                showToast(summaryMsg, 'success');
+            } catch (err) {
+                console.error('匯出失敗:', err);
+                showToast('轉換失敗，請重新選擇圖片再試', 'error');
             } finally {
-                convertButton.disabled = false;
-                if (!document.getElementById('status-text').classList.contains('text-red-500')){
-                    statusMessage.classList.add('hidden');
-                }
+                setBusyState(false);
             }
         }
+
+        function triggerDownload(url, filename) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function setBusyState(busy) {
+            convertIcon.classList.toggle('hidden', busy);
+            convertSpinner.classList.toggle('hidden', !busy);
+            if (busy) {
+                convertBtn.disabled = true;
+                altExportBtn.disabled = true;
+                convertBtnText.textContent = '正在封裝高畫質圖示...';
+            } else {
+                updateActionButtons();
+            }
+        }
+
+        function revokeExportUrl() {
+            if (state.currentBlobUrl) {
+                URL.revokeObjectURL(state.currentBlobUrl);
+                state.currentBlobUrl = null;
+            }
+            manualDownloadLink.removeAttribute('href');
+            manualDownloadLink.classList.add('hidden');
+        }
+
+        function resetState() {
+            revokeExportUrl();
+            imageInput.value = '';
+            state.sourceImage = null;
+            state.sourceFileName = '';
+            state.sourceFileSize = 0;
+            state.sourceWidth = 0;
+            state.sourceHeight = 0;
+
+            // 還原 UI 狀態
+            emptyDropzone.classList.remove('hidden');
+            loadedStage.classList.add('hidden');
+            loadedStage.classList.remove('flex');
+            stageControls.classList.add('hidden');
+            stageControls.classList.remove('flex');
+            aspectBadge.classList.add('hidden');
+            aspectBadge.classList.remove('inline-flex');
+            resetBtn.disabled = true;
+
+            ['preview-16', 'preview-32', 'preview-48', 'preview-64', 'preview-128',
+             'mockup-tab-light', 'mockup-tab-dark', 'mockup-desktop-icon'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.removeAttribute('src');
+            });
+
+            filenameInput.value = 'favicon';
+            document.getElementById('mockup-desktop-label').textContent = 'favicon.ico';
+            exportSummaryText.textContent = '尚未匯出檔案，請先載入圖片並點擊下方按鈕。';
+
+            // 還原外觀設定至預設
+            setStyleOption('fit', 'contain');
+            setStyleOption('padding', 0);
+            setStyleOption('radius', 0);
+            setStyleOption('bgMode', 'transparent');
+            setStyleOption('quality', 'smooth');
+            setPreviewView('sizes');
+            applyPreset('web');
+            updateHtmlSnippet();
+            updateActionButtons();
+
+            showToast('已清除圖片與重設選項', 'info');
+        }
+
+        /* =====================================================================
+         * 輔助工具（代碼複製、檔案大小格式化、Toast）
+         * ===================================================================== */
+        async function copyHtmlSnippet() {
+            const text = htmlSnippetEl.textContent;
+            try {
+                await navigator.clipboard.writeText(text);
+                const label = document.getElementById('copy-code-text');
+                label.textContent = '已複製！';
+                showToast('已複製 HTML Favicon 代碼', 'success');
+                setTimeout(() => { label.textContent = '複製代碼'; }, 1800);
+            } catch (err) {
+                showToast('複製失敗，請手動選取代碼複製', 'warning');
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const dot = document.getElementById('toast-dot');
+            const text = document.getElementById('toast-text');
+
+            text.textContent = message;
+            toast.className = 'pointer-events-none fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-semibold shadow-xl backdrop-blur-md toast-show lg:bottom-8';
+
+            if (type === 'success') {
+                toast.classList.add('border-emerald-200', 'bg-emerald-50/95', 'text-emerald-800');
+                dot.className = 'h-2 w-2 shrink-0 rounded-full bg-emerald-500';
+            } else if (type === 'error') {
+                toast.classList.add('border-rose-200', 'bg-rose-50/95', 'text-rose-800');
+                dot.className = 'h-2 w-2 shrink-0 rounded-full bg-rose-500';
+            } else if (type === 'warning') {
+                toast.classList.add('border-amber-200', 'bg-amber-50/95', 'text-amber-800');
+                dot.className = 'h-2 w-2 shrink-0 rounded-full bg-amber-500';
+            } else {
+                toast.classList.add('border-slate-200', 'bg-white/95', 'text-slate-700');
+                dot.className = 'h-2 w-2 shrink-0 rounded-full bg-indigo-500';
+            }
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex', 'toast-show');
+            }, 2600);
+        }
+
+        init();
     </script>
 </body>
 </html>
