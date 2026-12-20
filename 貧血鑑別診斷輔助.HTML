@@ -2,7 +2,7 @@
 <html lang="zh-Hant" class="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>HemaGuide Pro | 貧血鑑別診斷臨床輔助系統</title>
   <meta name="description" content="基於臨床血液學指引的貧血鑑別診斷互動式輔助工具，支援 MCV、RPI、Mentzer 指數、鐵代謝與溶血分流判讀。" />
 
@@ -38,7 +38,32 @@
   </script>
 
   <style>
+    /* Dynamic viewport height lock: fixes iOS Safari / Android Chrome 100vh bottom cutoff bug */
+    :root {
+      --app-height: 100dvh;
+    }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      height: var(--app-height);
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    /* Safe-area bottom padding for notched phones (iOS Home Indicator / Android gesture bar) */
+    .safe-area-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
     /* Custom ultra-slim scrollbar for dense internal cards on compact screens */
+    .slim-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
     .slim-scroll::-webkit-scrollbar {
       width: 5px;
       height: 5px;
@@ -71,24 +96,24 @@
   </style>
 </head>
 
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased h-screen w-screen overflow-hidden flex flex-col select-none sm:select-auto">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased w-full overflow-hidden flex flex-col select-none sm:select-auto">
 
   <!-- ===================================================================== -->
   <!-- 1. TOP CLINICAL HEADER BAR (Fixed Height, Zero Clutter)               -->
   <!-- ===================================================================== -->
-  <header class="shrink-0 h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-5 flex items-center justify-between gap-2 z-20 shadow-sm">
+  <header class="shrink-0 h-12 sm:h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-2.5 sm:px-5 flex items-center justify-between gap-1.5 sm:gap-2 z-20 shadow-sm">
     <!-- Brand & Title -->
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
         <!-- Blood Drop + Pulse Clinical Icon -->
-        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="w-4 h-4 sm:w-4.5 sm:h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
           <path d="M8.5 14h2l1-2.5 1.5 5 1-2.5h1.5"></path>
         </svg>
       </div>
       <div class="leading-tight truncate">
         <div class="flex items-center gap-1.5">
-          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">HemaGuide Pro</h1>
+          <h1 class="text-xs sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">HemaGuide Pro</h1>
           <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300">CDSS v2.1</span>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden md:block">貧血鑑別診斷臨床輔助系統 · WHO &amp; 血液學分流指引</p>
@@ -96,12 +121,12 @@
     </div>
 
     <!-- Quick Clinical Presets (Case Simulator) & Controls -->
-    <div class="flex items-center gap-1.5 sm:gap-2">
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
       <!-- Case Preset Selector -->
       <div class="relative flex items-center">
         <label for="casePreset" class="sr-only">臨床模擬案例</label>
-        <select id="casePreset" class="text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg px-2.5 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer max-w-[140px] sm:max-w-[190px] truncate">
-          <option value="">🧪 載入臨床範例...</option>
+        <select id="casePreset" class="text-[11px] sm:text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg px-2 py-1 sm:px-2.5 sm:py-1.5 pr-6 sm:pr-7 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer max-w-[118px] sm:max-w-[190px] truncate">
+          <option value="">🧪 載入範例...</option>
           <option value="ida">缺鐵性貧血 (IDA)</option>
           <option value="thal">海洋性貧血帶因 (Thalassemia)</option>
           <option value="acd">慢性病/發炎性貧血 (ACD)</option>
@@ -114,7 +139,7 @@
       </div>
 
       <!-- Reference Formulas / Algorithm Modal Trigger -->
-      <button id="btnOpenRef" type="button" title="檢視診斷流程與計算公式" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors">
+      <button id="btnOpenRef" type="button" title="檢視診斷流程與計算公式" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors">
         <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"></circle>
           <path d="M12 16v-4"></path>
@@ -124,7 +149,7 @@
       </button>
 
       <!-- Reset Button -->
-      <button id="btnReset" type="button" title="重設所有檢驗值" class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-slate-700 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 flex items-center gap-1 transition-colors">
+      <button id="btnReset" type="button" title="重設所有檢驗值" class="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg text-xs font-medium bg-slate-50 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/50 border border-slate-200 dark:border-slate-700 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 flex items-center gap-1 transition-colors">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
           <path d="M3 3v5h5"></path>
@@ -133,7 +158,7 @@
       </button>
 
       <!-- Dark Mode Toggle -->
-      <button id="btnTheme" type="button" title="切換日/夜間醫療主題" class="p-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+      <button id="btnTheme" type="button" title="切換日/夜間醫療主題" class="p-1.5 sm:p-2 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
         <svg id="iconMoon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
@@ -155,126 +180,126 @@
   <!-- ===================================================================== -->
   <!-- 2. MAIN ZERO-SCROLL 3-COLUMN WORKSPACE (Desktop) / TABBED (Mobile)    -->
   <!-- ===================================================================== -->
-  <main class="flex-1 min-h-0 p-2.5 sm:p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+  <main class="flex-1 min-h-0 w-full p-2 sm:p-3 flex flex-col lg:grid lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-2 sm:gap-3 overflow-hidden">
 
     <!-- =================================================================== -->
     <!-- PANEL 1 (LEFT - 4 COLS): LAB INPUTS & SMART CALCULATORS             -->
     <!-- =================================================================== -->
-    <section id="panel-input" data-mobile-panel="input" class="lg:col-span-4 h-full min-h-0 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+    <section id="panel-input" data-mobile-panel="input" class="flex-1 lg:col-span-4 min-h-0 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
       <!-- Panel Header -->
-      <div class="shrink-0 px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
-        <div class="flex items-center gap-2">
-          <span class="w-5 h-5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center">1</span>
-          <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">檢驗數值與病人背景</h2>
+      <div class="shrink-0 px-3 py-2 sm:px-4 sm:py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span class="w-5 h-5 rounded-md bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center shrink-0">1</span>
+          <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">檢驗數值與背景</h2>
         </div>
         <!-- Segmented Control: Patient Demographics -->
-        <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-800 p-0.5 text-[11px] font-medium" role="radiogroup" aria-label="病人族群">
-          <button type="button" data-sex="male" class="sex-btn px-2 py-1 rounded-md transition-all">男性</button>
-          <button type="button" data-sex="female" class="sex-btn px-2 py-1 rounded-md transition-all bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm font-semibold">女性</button>
-          <button type="button" data-sex="pregnant" class="sex-btn px-2 py-1 rounded-md transition-all">懷孕</button>
+        <div class="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-800 p-0.5 text-[11px] font-medium shrink-0" role="radiogroup" aria-label="病人族群">
+          <button type="button" data-sex="male" class="sex-btn px-2 py-0.5 sm:py-1 rounded-md transition-all">男性</button>
+          <button type="button" data-sex="female" class="sex-btn px-2 py-0.5 sm:py-1 rounded-md transition-all bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-sm font-semibold">女性</button>
+          <button type="button" data-sex="pregnant" class="sex-btn px-2 py-0.5 sm:py-1 rounded-md transition-all">懷孕</button>
         </div>
       </div>
 
       <!-- Panel Body (Compact Grid, zero unnecessary vertical height) -->
-      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-3.5 flex flex-col gap-3">
+      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-2.5 sm:p-3.5 flex flex-col gap-2 sm:gap-3">
 
         <!-- Stage 1: Core CBC Parameters -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">基礎血球計數 (CBC &amp; Retic)</span>
+        <div class="shrink-0">
+          <div class="flex items-center justify-between mb-1 sm:mb-1.5">
+            <span class="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">基礎血球計數 (CBC &amp; Retic)</span>
             <span id="hbThresholdHint" class="text-[10px] font-medium text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-full">貧血標準: Hb &lt; 12.0 g/dL</span>
           </div>
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
             <!-- Hb -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inHb" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Hb</label>
-                <span class="text-[10px] text-slate-400">g/dL</span>
+                <label for="inHb" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">Hb</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">g/dL</span>
               </div>
-              <input id="inHb" type="number" step="0.1" min="2" max="22" placeholder="10.2" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <input id="inHb" type="number" inputmode="decimal" step="0.1" min="2" max="22" placeholder="10.2" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
             </div>
 
             <!-- Hct -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inHct" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Hct</label>
-                <span class="text-[10px] text-slate-400">%</span>
+                <label for="inHct" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">Hct</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">%</span>
               </div>
-              <input id="inHct" type="number" step="0.1" min="5" max="65" placeholder="自動估算" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-xs placeholder:font-normal placeholder:text-slate-400" />
+              <input id="inHct" type="number" inputmode="decimal" step="0.1" min="5" max="65" placeholder="自動估算" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-[11px] sm:placeholder:text-xs placeholder:font-normal placeholder:text-slate-400" />
             </div>
 
             <!-- MCV -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inMcv" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">MCV</label>
-                <span class="text-[10px] text-slate-400">fL</span>
+                <label for="inMcv" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">MCV</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">fL</span>
               </div>
-              <input id="inMcv" type="number" step="0.5" min="45" max="150" placeholder="72.0" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <input id="inMcv" type="number" inputmode="decimal" step="0.5" min="45" max="150" placeholder="72.0" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
             </div>
 
             <!-- RBC -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inRbc" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">RBC</label>
-                <span class="text-[10px] text-slate-400">10⁶/µL</span>
+                <label for="inRbc" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">RBC</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">10⁶/µL</span>
               </div>
-              <input id="inRbc" type="number" step="0.1" min="1" max="9" placeholder="4.2" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <input id="inRbc" type="number" inputmode="decimal" step="0.1" min="1" max="9" placeholder="4.2" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
             </div>
 
             <!-- RDW -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inRdw" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">RDW</label>
-                <span class="text-[10px] text-slate-400">%</span>
+                <label for="inRdw" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">RDW</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">%</span>
               </div>
-              <input id="inRdw" type="number" step="0.1" min="10" max="35" placeholder="14.5" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <input id="inRdw" type="number" inputmode="decimal" step="0.1" min="10" max="35" placeholder="14.5" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
             </div>
 
             <!-- Reticulocyte % -->
-            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
+            <div class="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-1.5 sm:p-2 border border-slate-200/80 dark:border-slate-700/80 focus-within:border-sky-500 focus-within:ring-1 focus-within:ring-sky-500 transition-all">
               <div class="flex items-center justify-between">
-                <label for="inRetic" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">Retic</label>
-                <span class="text-[10px] text-slate-400">%</span>
+                <label for="inRetic" class="text-[10.5px] sm:text-[11px] font-semibold text-slate-600 dark:text-slate-300">Retic</label>
+                <span class="text-[9.5px] sm:text-[10px] text-slate-400">%</span>
               </div>
-              <input id="inRetic" type="number" step="0.1" min="0" max="30" placeholder="1.2" class="w-full mt-0.5 bg-transparent text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <input id="inRetic" type="number" inputmode="decimal" step="0.1" min="0" max="30" placeholder="1.2" class="w-full mt-0.5 bg-transparent text-sm sm:text-base font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
             </div>
           </div>
         </div>
 
         <!-- Stage 2: Dynamic Context-Aware Secondary Workup Panel -->
         <!-- Automatically switches inputs based on MCV category to eliminate form clutter & scrolling -->
-        <div class="flex-1 flex flex-col justify-start bg-slate-50/80 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200/80 dark:border-slate-800">
-          <div class="flex items-center justify-between mb-2">
+        <div class="flex-1 min-h-[120px] flex flex-col justify-start bg-slate-50/80 dark:bg-slate-800/40 rounded-xl p-2.5 sm:p-3 border border-slate-200/80 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-1.5 sm:mb-2">
             <span id="stage2Title" class="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-              進階鑑別檢驗 (依 MCV 自動對應)
+              進階鑑別檢驗 (依 MCV 切換)
             </span>
             <span id="stage2Badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">等待輸入 MCV</span>
           </div>
 
           <!-- 2A: MICROCYTIC INPUTS (MCV < 80) -->
-          <div id="sec-micro" class="hidden space-y-2.5">
-            <div class="grid grid-cols-3 gap-2">
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="inFerritin" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Ferritin (ng/mL)</label>
-                <input id="inFerritin" type="number" step="1" min="0" max="5000" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+          <div id="sec-micro" class="hidden space-y-2">
+            <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="inFerritin" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">Ferritin (ng/mL)</label>
+                <input id="inFerritin" type="number" inputmode="decimal" step="1" min="0" max="5000" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
               </div>
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="inIron" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Iron (µg/dL)</label>
-                <input id="inIron" type="number" step="1" min="0" max="500" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="inIron" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">Iron (µg/dL)</label>
+                <input id="inIron" type="number" inputmode="decimal" step="1" min="0" max="500" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
               </div>
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="inTibc" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">TIBC (µg/dL)</label>
-                <input id="inTibc" type="number" step="1" min="50" max="800" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="inTibc" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">TIBC (µg/dL)</label>
+                <input id="inTibc" type="number" inputmode="decimal" step="1" min="50" max="800" placeholder="選填" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none" />
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-0.5">
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkInflammation" type="checkbox" class="rounded text-sky-600 focus:ring-sky-500" />
                 <span>發炎/慢性病史 (CRP↑)</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkFamilyThal" type="checkbox" class="rounded text-sky-600 focus:ring-sky-500" />
                 <span>海洋性貧血家族史</span>
               </label>
@@ -282,19 +307,19 @@
           </div>
 
           <!-- 2B: NORMOCYTIC INPUTS (MCV 80 - 100) -->
-          <div id="sec-normo" class="hidden space-y-2.5">
+          <div id="sec-normo" class="hidden space-y-2">
             <!-- Hemolysis Quick Toggles -->
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="selHemolysis" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">溶血指標 (LDH↑/I-Bil↑/Hap↓)</label>
+            <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="selHemolysis" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">溶血指標 (LDH↑/Hap↓)</label>
                 <select id="selHemolysis" class="w-full mt-0.5 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
                   <option value="unknown">尚未檢測 / 不確定</option>
                   <option value="positive">陽性 (符合溶血特徵)</option>
                   <option value="negative">陰性 (無明顯溶血)</option>
                 </select>
               </div>
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="selDat" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">直接庫姆氏試驗 (DAT/Coombs)</label>
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="selDat" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">直接庫姆氏 (DAT)</label>
                 <select id="selDat" class="w-full mt-0.5 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer">
                   <option value="unknown">尚未檢測</option>
                   <option value="positive">陽性 (DAT +)</option>
@@ -304,95 +329,95 @@
             </div>
             <!-- Secondary Factors -->
             <div class="flex flex-wrap gap-1.5">
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkBleeding" type="checkbox" class="rounded text-sky-600" />
-                <span>近期急性出血</span>
+                <span>急性出血</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkCkd" type="checkbox" class="rounded text-sky-600" />
-                <span>慢性腎病 (eGFR&lt;45)</span>
+                <span>慢性腎病</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkChronicDis" type="checkbox" class="rounded text-sky-600" />
-                <span>慢性發炎/感染/腫瘤</span>
+                <span>慢性發炎/腫瘤</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkPancyto" type="checkbox" class="rounded text-rose-600" />
-                <span>合併 WBC/Plt 低下</span>
+                <span>合併 WBC/Plt↓</span>
               </label>
             </div>
           </div>
 
           <!-- 2C: MACROCYTIC INPUTS (MCV > 100) -->
-          <div id="sec-macro" class="hidden space-y-2.5">
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="inB12" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">Vitamin B12 (pg/mL)</label>
-                <input id="inB12" type="number" step="1" min="0" max="2000" placeholder="正常 &gt;300" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-[11px] placeholder:font-normal" />
+          <div id="sec-macro" class="hidden space-y-2">
+            <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="inB12" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400">Vitamin B12 (pg/mL)</label>
+                <input id="inB12" type="number" inputmode="decimal" step="1" min="0" max="2000" placeholder="正常 &gt;300" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-[11px] placeholder:font-normal" />
               </div>
-              <div class="bg-white dark:bg-slate-900 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                <label for="inFolate" class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400">葉酸 Folate (ng/mL)</label>
-                <input id="inFolate" type="number" step="0.1" min="0" max="50" placeholder="正常 &gt;4.0" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-[11px] placeholder:font-normal" />
+              <div class="bg-white dark:bg-slate-900 rounded-lg p-1.5 sm:p-2 border border-slate-200 dark:border-slate-700">
+                <label for="inFolate" class="block text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400">葉酸 Folate (ng/mL)</label>
+                <input id="inFolate" type="number" inputmode="decimal" step="0.1" min="0" max="50" placeholder="正常 &gt;4.0" class="w-full mt-0.5 bg-transparent text-sm font-bold font-mono text-slate-900 dark:text-white focus:outline-none placeholder:text-[11px] placeholder:font-normal" />
               </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkHyperseg" type="checkbox" class="rounded text-sky-600" />
-                <span>抹片過度分葉嗜中性球</span>
+                <span>過度分葉嗜中性球</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkAlcoholLiver" type="checkbox" class="rounded text-sky-600" />
-                <span>飲酒 / 慢性肝病</span>
+                <span>飲酒 / 肝病</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkHypothyroid" type="checkbox" class="rounded text-sky-600" />
-                <span>甲狀腺功能低下</span>
+                <span>甲狀腺低下</span>
               </label>
-              <label class="inline-flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
+              <label class="inline-flex items-center gap-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-lg cursor-pointer hover:border-sky-400">
                 <input id="chkMacroPancyto" type="checkbox" class="rounded text-rose-600" />
-                <span>高齡/合併血球低下</span>
+                <span>高齡/血球低下</span>
               </label>
             </div>
           </div>
 
           <!-- Placeholder when MCV not yet entered -->
-          <div id="sec-empty" class="flex-1 flex flex-col items-center justify-center text-center py-4 text-slate-400 dark:text-slate-500">
-            <svg class="w-7 h-7 mb-1.5 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <div id="sec-empty" class="flex-1 flex flex-col items-center justify-center text-center py-2.5 sm:py-4 text-slate-400 dark:text-slate-500">
+            <svg class="w-6 h-6 sm:w-7 sm:h-7 mb-1 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"></path>
             </svg>
-            <p class="text-xs font-medium">請輸入 Hb 與 MCV，系統將自動顯示對應的進階檢驗欄位</p>
-            <p class="text-[11px] mt-0.5">或由右上角「載入臨床範例」快速體驗</p>
+            <p class="text-[11.5px] sm:text-xs font-medium">請輸入 Hb 與 MCV，系統將自動顯示進階檢驗欄位</p>
+            <p class="text-[10.5px] mt-0.5">或由右上角「🧪 載入範例」快速測試</p>
           </div>
         </div>
       </div>
 
       <!-- Panel 1 Footer: Auto-Calculated Clinical Indices Strip -->
-      <div class="shrink-0 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2">
+      <div class="shrink-0 px-2.5 py-2 sm:px-3.5 sm:py-2.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-1.5 sm:gap-2">
         <!-- RPI KPI -->
-        <div class="bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-200/80 dark:border-slate-700/80">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">RPI 指數</span>
-            <span id="rpiTag" class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500">--</span>
+        <div class="bg-white dark:bg-slate-800 rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 border border-slate-200/80 dark:border-slate-700/80">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">RPI 指數</span>
+            <span id="rpiTag" class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 shrink-0">--</span>
           </div>
-          <div id="valRpi" class="text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
+          <div id="valRpi" class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
         </div>
 
         <!-- Mentzer KPI -->
-        <div class="bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-200/80 dark:border-slate-700/80">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Mentzer</span>
-            <span id="mentzerTag" class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500">--</span>
+        <div class="bg-white dark:bg-slate-800 rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 border border-slate-200/80 dark:border-slate-700/80">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">Mentzer</span>
+            <span id="mentzerTag" class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 shrink-0">--</span>
           </div>
-          <div id="valMentzer" class="text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
+          <div id="valMentzer" class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
         </div>
 
         <!-- TSAT KPI -->
-        <div class="bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 border border-slate-200/80 dark:border-slate-700/80">
-          <div class="flex items-center justify-between">
-            <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">TSAT %</span>
-            <span id="tsatTag" class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500">--</span>
+        <div class="bg-white dark:bg-slate-800 rounded-xl px-2 py-1 sm:px-2.5 sm:py-1.5 border border-slate-200/80 dark:border-slate-700/80">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">TSAT %</span>
+            <span id="tsatTag" class="text-[9px] font-bold px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-700 text-slate-500 shrink-0">--</span>
           </div>
-          <div id="valTsat" class="text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
+          <div id="valTsat" class="text-xs sm:text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">--</div>
         </div>
       </div>
     </section>
@@ -400,9 +425,9 @@
     <!-- =================================================================== -->
     <!-- PANEL 2 (CENTER - 4 COLS): VISUAL CLASSIFICATION & DECISION PATHWAY -->
     <!-- =================================================================== -->
-    <section id="panel-pathway" data-mobile-panel="pathway" class="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+    <section id="panel-pathway" data-mobile-panel="pathway" class="flex-1 lg:col-span-4 min-h-0 max-lg:hidden flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
       <!-- Panel Header -->
-      <div class="shrink-0 px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
+      <div class="shrink-0 px-3 py-2 sm:px-4 sm:py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900">
         <div class="flex items-center gap-2">
           <span class="w-5 h-5 rounded-md bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold flex items-center justify-center">2</span>
           <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">即時分類與診斷路徑</h2>
@@ -410,23 +435,23 @@
         <span id="whoGradePill" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">尚未判讀</span>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-3.5 flex flex-col gap-3">
+      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-2.5 sm:p-3.5 flex flex-col gap-2.5 sm:gap-3">
         <!-- Hero Status Summary Card -->
-        <div id="statusHeroCard" class="rounded-xl p-3.5 bg-gradient-to-br from-slate-50 to-slate-100/80 dark:from-slate-800/80 dark:to-slate-800/40 border border-slate-200 dark:border-slate-700/80 transition-all">
+        <div id="statusHeroCard" class="shrink-0 rounded-xl p-2.5 sm:p-3.5 bg-gradient-to-br from-slate-50 to-slate-100/80 dark:from-slate-800/80 dark:to-slate-800/40 border border-slate-200 dark:border-slate-700/80 transition-all">
           <div class="flex items-start justify-between gap-2">
-            <div>
-              <div id="heroSubtitle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">WHO 貧血判定</div>
-              <h3 id="heroTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5">等待輸入血紅素 (Hb)</h3>
+            <div class="min-w-0">
+              <div id="heroSubtitle" class="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">WHO 貧血判定</div>
+              <h3 id="heroTitle" class="text-sm sm:text-lg font-bold text-slate-900 dark:text-white mt-0.5 leading-snug">等待輸入血紅素 (Hb)</h3>
             </div>
-            <div id="heroMorphBadge" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">--</div>
+            <div id="heroMorphBadge" class="shrink-0 text-[11px] sm:text-xs font-bold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300">--</div>
           </div>
-          <p id="heroDesc" class="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+          <p id="heroDesc" class="text-[11.5px] sm:text-xs text-slate-600 dark:text-slate-300 mt-1 sm:mt-1.5 leading-relaxed">
             請於左側填入基本 CBC 數值，系統將即時執行形態學 (MCV) 與動力學 (RPI) 雙軸分析。
           </p>
         </div>
 
         <!-- Visual Spectrum Gauges: MCV & RPI -->
-        <div class="grid grid-cols-1 gap-2.5 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl p-3 border border-slate-200/70 dark:border-slate-800">
+        <div class="shrink-0 grid grid-cols-1 gap-2 sm:gap-2.5 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl p-2.5 sm:p-3 border border-slate-200/70 dark:border-slate-800">
           <!-- MCV Spectrum -->
           <div>
             <div class="flex items-center justify-between text-[11px] mb-1">
@@ -472,8 +497,8 @@
 
         <!-- Step-by-Step Clinical Decision Pathway Tracker -->
         <div class="flex-1 flex flex-col">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">即時分流路徑追蹤</div>
-          <ol id="pathwaySteps" class="relative border-l-2 border-slate-200 dark:border-slate-800 ml-2.5 space-y-2.5 text-xs">
+          <div class="text-[10.5px] sm:text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 sm:mb-2">即時分流路徑追蹤</div>
+          <ol id="pathwaySteps" class="relative border-l-2 border-slate-200 dark:border-slate-800 ml-2.5 space-y-2 sm:space-y-2.5 text-xs">
             <!-- Populated dynamically via JS -->
           </ol>
         </div>
@@ -496,10 +521,10 @@
     <!-- =================================================================== -->
     <!-- PANEL 3 (RIGHT - 4 COLS): RANKED DIFFERENTIALS, WORKUP & SMEAR LAB  -->
     <!-- =================================================================== -->
-    <section id="panel-result" data-mobile-panel="result" class="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+    <section id="panel-result" data-mobile-panel="result" class="flex-1 lg:col-span-4 min-h-0 max-lg:hidden flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
       <!-- Panel Header with Clean Internal Sub-Tabs (Key for Zero-Scroll UX) -->
-      <div class="shrink-0 px-3 pt-2.5 pb-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
-        <div class="flex items-center justify-between mb-2 px-1">
+      <div class="shrink-0 px-3 pt-2 sm:pt-2.5 pb-0 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900">
+        <div class="flex items-center justify-between mb-1.5 sm:mb-2 px-1">
           <div class="flex items-center gap-2">
             <span class="w-5 h-5 rounded-md bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center">3</span>
             <h2 class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">鑑別診斷與臨床處置</h2>
@@ -528,19 +553,19 @@
       </div>
 
       <!-- Tab Content Containers -->
-      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-3.5">
+      <div class="flex-1 min-h-0 overflow-y-auto slim-scroll p-2.5 sm:p-3.5">
         <!-- Tab 1: Ranked Differentials -->
-        <div id="tab-ddx" class="res-tab-panel space-y-2.5">
+        <div id="tab-ddx" class="res-tab-panel space-y-2 sm:space-y-2.5">
           <!-- Populated dynamically -->
         </div>
 
         <!-- Tab 2: Next-Step Workup Recommendations -->
-        <div id="tab-workup" class="res-tab-panel hidden space-y-2.5">
+        <div id="tab-workup" class="res-tab-panel hidden space-y-2 sm:space-y-2.5">
           <!-- Populated dynamically -->
         </div>
 
         <!-- Tab 3: Peripheral Blood Smear Visual Guide -->
-        <div id="tab-smear" class="res-tab-panel hidden space-y-2.5">
+        <div id="tab-smear" class="res-tab-panel hidden space-y-2 sm:space-y-2.5">
           <!-- Populated dynamically with custom inline SVG RBC morphology -->
         </div>
       </div>
@@ -560,31 +585,33 @@
     <span class="font-mono text-[10px]">GitHub Pages Ready · Pure Client-Side (無個資上傳)</span>
   </footer>
 
-  <!-- Mobile Fixed Bottom App Navigation (Eliminates Long Scrolling on Phones) -->
-  <nav class="lg:hidden shrink-0 h-14 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 z-20" aria-label="行動裝置導覽">
-    <button type="button" data-mobile-nav="input" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-sky-600 dark:text-sky-400 font-bold">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-      </svg>
-      <span class="text-[10px]">1. 檢驗輸入</span>
-    </button>
-    <button type="button" data-mobile-nav="pathway" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-medium">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
-      </svg>
-      <span class="text-[10px]">2. 診斷路徑</span>
-    </button>
-    <button type="button" data-mobile-nav="result" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-medium relative">
-      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-        <polyline points="14 2 14 8 20 8"></polyline>
-        <line x1="16" y1="13" x2="8" y2="13"></line>
-        <line x1="16" y1="17" x2="8" y2="17"></line>
-      </svg>
-      <span class="text-[10px]">3. 鑑別建議</span>
-      <span id="mobileResultDot" class="hidden absolute top-2 right-7 w-2 h-2 rounded-full bg-emerald-500"></span>
-    </button>
+  <!-- Mobile Fixed Bottom App Navigation (Safe-area aware, prevents clipping on all mobile browsers) -->
+  <nav class="lg:hidden shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-[0_-2px_10px_rgba(15,23,42,0.06)] safe-area-bottom z-30" aria-label="行動裝置導覽">
+    <div class="h-13 py-1 px-2 grid grid-cols-3 gap-1">
+      <button type="button" data-mobile-nav="input" class="mobile-nav-btn rounded-xl flex flex-col items-center justify-center gap-0.5 py-1 bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 font-bold transition-colors">
+        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        <span class="text-[10.5px] leading-none">1. 檢驗輸入</span>
+      </button>
+      <button type="button" data-mobile-nav="pathway" class="mobile-nav-btn rounded-xl flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400 font-medium transition-colors relative">
+        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+        <span class="text-[10.5px] leading-none">2. 診斷路徑</span>
+      </button>
+      <button type="button" data-mobile-nav="result" class="mobile-nav-btn rounded-xl flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 dark:text-slate-400 font-medium transition-colors relative">
+        <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+        <span class="text-[10.5px] leading-none">3. 鑑別建議</span>
+        <span id="mobileResultDot" class="hidden absolute top-1.5 right-[26%] w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+      </button>
+    </div>
   </nav>
 
   <!-- ===================================================================== -->
@@ -1858,21 +1885,19 @@
       });
 
       // Mobile Bottom Navigation Switcher (<1024px)
+      // Uses max-lg:hidden so resizing/rotating to desktop (>=1024px) always restores all 3 panels
       document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.mobileNav;
           state.activeMobilePanel = target;
           document.querySelectorAll('[data-mobile-panel]').forEach((sec) => {
-            if (sec.dataset.mobilePanel === target) {
-              sec.classList.remove('hidden');
-              sec.classList.add('flex');
-            } else {
-              sec.classList.add('hidden');
-              sec.classList.remove('flex');
-            }
+            const isTarget = sec.dataset.mobilePanel === target;
+            sec.classList.toggle('max-lg:hidden', !isTarget);
           });
           document.querySelectorAll('.mobile-nav-btn').forEach((b) => {
             const isAct = b.dataset.mobileNav === target;
+            b.classList.toggle('bg-sky-50', isAct);
+            b.classList.toggle('dark:bg-sky-950/50', isAct);
             b.classList.toggle('text-sky-600', isAct);
             b.classList.toggle('dark:text-sky-400', isAct);
             b.classList.toggle('font-bold', isAct);
@@ -1882,6 +1907,18 @@
           });
         });
       });
+
+      // Dynamic Viewport Height Synchronization (Eliminates mobile browser toolbar clipping)
+      function syncAppHeight() {
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        document.documentElement.style.setProperty('--app-height', `${Math.floor(vh)}px`);
+      }
+      syncAppHeight();
+      window.addEventListener('resize', syncAppHeight);
+      window.addEventListener('orientationchange', () => setTimeout(syncAppHeight, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncAppHeight);
+      }
 
       // Header Actions
       el.btnReset.addEventListener('click', resetAll);
