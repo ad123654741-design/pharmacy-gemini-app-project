@@ -2,35 +2,86 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>慢箋領藥日期計算機 | 蝦仁藥師</title>
-    <meta name="description" content="慢性病連續處方箋領藥日期計算工具，支援假日提醒、行事曆下載與法規說明。">
-    
+    <meta name="description" content="慢性病連續處方箋領藥日期計算工具，支援假日提醒、春節提前領藥、延後順延、行事曆下載與健保法規說明。">
+
     <!-- Tailwind CSS (鎖定 3.4.3) -->
     <script src="https://cdn.tailwindcss.com?version=3.4.3"></script>
-    
+
     <!-- React & ReactDOM (鎖定 18.2.0 umd 版) -->
     <script crossorigin src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-    
+
     <!-- Babel (鎖定 7.23.6) -->
     <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
-    
+
     <style>
-        body {
-            background-color: #f8fafc;
-            background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px);
-            background-size: 24px 24px;
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
-        /* Modal Animation */
+        html {
+            -webkit-text-size-adjust: 100%;
+            overflow-x: clip;
+        }
+        body {
+            margin: 0;
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(rgba(226, 232, 240, 0.75) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(226, 232, 240, 0.75) 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: clip;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 防止各瀏覽器（尤其 iOS Safari / Android Chrome）日期與數字輸入框撐破容器或裁切框線 */
+        input[type="date"],
+        input[type="number"] {
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
+        input[type="date"] {
+            display: block;
+            -webkit-appearance: none;
+            appearance: none;
+            line-height: 1.25;
+        }
+        /* 讓日期選擇器在 WebKit/Blink 保持完整圖示且不外溢 */
+        input[type="date"]::-webkit-date-and-time-value {
+            text-align: left;
+            min-height: 1.25em;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.15s ease;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+        }
+        /* 移除數字輸入框預設上下微調箭頭以避免窄螢幕擠壓數字 */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* 動畫效果 */
         @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
+            from { opacity: 0; transform: translateY(6px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
         .animate-fadeIn {
-            animation: fadeIn 0.2s ease-out forwards;
+            animation: fadeIn 0.18s ease-out forwards;
         }
-        /* Custom Scrollbar for Sidebar */
+
+        /* Modal 捲軸美化 */
         .custom-scrollbar::-webkit-scrollbar {
             width: 6px;
         }
@@ -48,11 +99,23 @@
 
     <!-- 加上 data-type="module" 防止新版 Babel 解析 ES Module 時出錯 -->
     <script type="text/babel" data-type="module">
-        const { useState, useEffect } = React;
+        const { useState, useEffect, useMemo } = React;
 
         // --- 內嵌 SVG 圖示 ---
-        const IconBase = ({ children, size = 24, className = "" }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        const IconBase = ({ children, size = 20, className = "" }) => (
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width={size}
+                height={size}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`shrink-0 pointer-events-none ${className}`}
+                aria-hidden="true"
+            >
                 {children}
             </svg>
         );
@@ -75,253 +138,439 @@
         const AlertTriangle = (props) => <IconBase {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></IconBase>;
         const Trash2 = (props) => <IconBase {...props}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></IconBase>;
         const Info = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></IconBase>;
+        const ChevronDown = (props) => <IconBase {...props}><polyline points="6 9 12 15 18 9"/></IconBase>;
+        const XIcon = (props) => <IconBase {...props}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></IconBase>;
+
+        // --- 日期工具函式 ---
+        const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+        const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+
+        const getTaiwanToday = () => {
+            try {
+                return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
+            } catch (e) {
+                return new Date().toISOString().slice(0, 10);
+            }
+        };
+
+        const parseIsoDateUtc = (dateString) => {
+            if (!dateString || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return null;
+            const [y, m, d] = dateString.split('-').map(Number);
+            const dt = new Date(Date.UTC(y, m - 1, d));
+            if (isNaN(dt.getTime())) return null;
+            return dt;
+        };
+
+        const addDaysStr = (dateString, days) => {
+            const dt = parseIsoDateUtc(dateString);
+            if (!dt) return '';
+            const next = new Date(dt.getTime() + days * ONE_DAY_MS);
+            return next.toISOString().slice(0, 10);
+        };
+
+        const formatDate = (dateString) => {
+            const dt = parseIsoDateUtc(dateString);
+            if (!dt) return '';
+            const year = dt.getUTCFullYear();
+            const month = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(dt.getUTCDate()).padStart(2, '0');
+            return `${year}/${month}/${day}`;
+        };
+
+        const formatMonthDay = (dateString) => {
+            const dt = parseIsoDateUtc(dateString);
+            if (!dt) return '';
+            const month = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const day = String(dt.getUTCDate()).padStart(2, '0');
+            return `${month}/${day}`;
+        };
+
+        const getWeekday = (dateString) => {
+            const dt = parseIsoDateUtc(dateString);
+            if (!dt) return '';
+            return WEEKDAYS[dt.getUTCDay()];
+        };
+
+        const isWeekend = (dateString) => {
+            const dt = parseIsoDateUtc(dateString);
+            if (!dt) return false;
+            const day = dt.getUTCDay();
+            return day === 0 || day === 6;
+        };
+
+        // --- 法規條文資料 ---
+        const REGULATION_ITEMS = [
+            {
+                icon: '📅',
+                title: '處方箋有效期限',
+                law: '全民健康保險醫療辦法 第23條',
+                content: <>慢箋有效期間自醫師開立日起算，至多 <strong>90 天</strong>。一般藥品每次給予 <strong>30 天</strong>以下用藥量；「腹膜透析液」按病情需要，得一次給予 <strong>31 天</strong>以下用藥量。逾期後處方箋即失效。</>
+            },
+            {
+                icon: '💊',
+                title: '提前領藥規定',
+                law: '全民健康保險醫療辦法 第24條',
+                content: <>建議於上次給藥期間屆滿前 <strong>10 天內</strong>，憑原處方箋及健保卡領取下個月藥品；若遇春節等長假，依健保署當年度公告放寬提前天數。</>
+            },
+            {
+                icon: '✈️',
+                title: '出國與特殊預領',
+                law: '全民健康保險醫療辦法 第25條',
+                content: <>預定出國、返回離島地區或遠洋漁船船員出海作業，領藥時出具切結書及相關證明文件（如機票、船票），<strong>得一次領取該處方箋總用藥量</strong>。</>
+            },
+            {
+                icon: '⚠️',
+                title: '遺失或逾期規定',
+                law: '健保慢箋管理規範',
+                content: <>慢箋若遺失或超過有效期限，<strong>醫療機構不得補發</strong>。保險對象需重新掛號就醫，由醫師評估後重新開立新處方箋。</>
+            }
+        ];
 
         // --- 設定春節彈窗組件 ---
-        const SpringSettingsModal = ({ 
-            isOpen, onClose, 
-            springStart, setSpringStart, 
+        const SpringSettingsModal = ({
+            isOpen, onClose,
+            springStart, setSpringStart,
             springEnd, setSpringEnd,
             springAdvanceDays, setSpringAdvanceDays,
-            isSpringEnabled, setIsSpringEnabled 
+            isSpringEnabled, setIsSpringEnabled,
+            defaultValues
         }) => {
             const [localStart, setLocalStart] = useState(springStart);
             const [localEnd, setLocalEnd] = useState(springEnd);
-            const [localAdvanceDays, setLocalAdvanceDays] = useState(springAdvanceDays);
+            const [localAdvanceDays, setLocalAdvanceDays] = useState(String(springAdvanceDays));
             const [localEnabled, setLocalEnabled] = useState(isSpringEnabled);
-            const [errorMsg, setErrorMsg] = useState(""); 
+            const [errorMsg, setErrorMsg] = useState('');
 
             useEffect(() => {
-                if(isOpen) {
+                if (isOpen) {
                     setLocalStart(springStart);
                     setLocalEnd(springEnd);
-                    setLocalAdvanceDays(springAdvanceDays);
+                    setLocalAdvanceDays(String(springAdvanceDays));
                     setLocalEnabled(isSpringEnabled);
-                    setErrorMsg(""); 
+                    setErrorMsg('');
                 }
             }, [isOpen, springStart, springEnd, springAdvanceDays, isSpringEnabled]);
 
             if (!isOpen) return null;
 
             const handleSave = () => {
-                if (localEnabled && localStart && localEnd && localEnd < localStart) {
-                    setErrorMsg("結束日期不能早於開始日期，請修正！");
-                    return;
+                const parsedDays = Number(localAdvanceDays);
+                if (localEnabled) {
+                    if (!localStart || !localEnd) {
+                        setErrorMsg('請完整填寫春節開始與結束日期。');
+                        return;
+                    }
+                    if (localEnd < localStart) {
+                        setErrorMsg('結束日期不能早於開始日期，請修正！');
+                        return;
+                    }
+                    if (!Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 30) {
+                        setErrorMsg('提前領藥天數請輸入 1 至 30 之間的整數。');
+                        return;
+                    }
                 }
                 setSpringStart(localStart);
                 setSpringEnd(localEnd);
-                setSpringAdvanceDays(Number(localAdvanceDays));
+                setSpringAdvanceDays(Number.isInteger(parsedDays) && parsedDays >= 1 ? Math.min(30, parsedDays) : defaultValues.advanceDays);
                 setIsSpringEnabled(localEnabled);
                 onClose();
             };
 
-            const handleClear = () => {
-                setLocalStart("");
-                setLocalEnd("");
-                setLocalAdvanceDays(10);
-                setLocalEnabled(true);
-                setErrorMsg("");
+            const handleResetDefaults = () => {
+                setLocalStart(defaultValues.start);
+                setLocalEnd(defaultValues.end);
+                setLocalAdvanceDays(String(defaultValues.advanceDays));
+                setLocalEnabled(false);
+                setErrorMsg('');
+                setSpringStart(defaultValues.start);
+                setSpringEnd(defaultValues.end);
+                setSpringAdvanceDays(defaultValues.advanceDays);
+                setIsSpringEnabled(false);
+                onClose();
             };
 
             return (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-                    <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-6 animate-fadeIn">
-                        <div className="flex items-center justify-between border-b pb-3">
-                            <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                                <Settings className="text-teal-600" /> 春節期間提前領藥設定
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm"
+                    onClick={onClose}
+                >
+                    <div
+                        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden animate-fadeIn flex flex-col max-h-[90vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="bg-gradient-to-r from-teal-700 to-teal-600 px-5 py-4 flex items-center justify-between text-white shrink-0">
+                            <h3 className="text-base sm:text-lg font-bold flex items-center gap-2">
+                                <PartyPopper size={20} className="text-teal-100" />
+                                春節期間提前領藥設定
                             </h3>
-                            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">✕</button>
-                        </div>
-                        
-                        {/* 開關區域 */}
-                        <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
-                            <span className="font-medium text-slate-700">啟用春節提前領藥計算</span>
-                            <button 
-                                onClick={() => setLocalEnabled(!localEnabled)}
-                                className={`w-12 h-6 rounded-full transition-colors relative ${localEnabled ? 'bg-teal-600' : 'bg-slate-300'}`}
+                            <button
+                                onClick={onClose}
+                                className="text-white/80 hover:text-white hover:bg-white/15 p-1.5 rounded-lg transition-colors"
+                                aria-label="關閉設定視窗"
                             >
-                                <div className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-all ${localEnabled ? 'left-7' : 'left-1'}`}></div>
+                                <XIcon size={18} />
                             </button>
                         </div>
 
-                        <div className={`space-y-4 transition-opacity ${localEnabled ? 'opacity-100' : 'opacity-50 pointer-events-none'}`}>
-                            <p className="text-sm text-slate-600 leading-relaxed bg-blue-50 p-3 rounded-lg border border-blue-100">
-                                根據健保署規定，若慢箋用藥屆滿日（吃完日期）落在春節期間，可提前領藥。今年度放寬為 <strong>{localAdvanceDays} 天</strong>。
-                            </p>
-                            <div className="space-y-2">
-                                <label className="block text-sm font-medium text-slate-700">提前領藥天數 (預設14天)</label>
-                                <div className="flex items-center gap-2">
-                                    <input 
-                                        type="number" 
-                                        value={localAdvanceDays} 
-                                        onChange={(e) => setLocalAdvanceDays(e.target.value)} 
-                                        className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"
-                                        disabled={!localEnabled}
-                                    />
-                                    <span className="text-slate-500 text-sm whitespace-nowrap">天</span>
+                        <div className="p-5 space-y-4 overflow-y-auto custom-scrollbar">
+                            {/* 開關區域 */}
+                            <div className="flex items-center justify-between bg-slate-50 px-3.5 py-3 rounded-xl border border-slate-200">
+                                <div>
+                                    <span className="font-semibold text-sm text-slate-800 block">啟用春節提前領藥計算</span>
+                                    <span className="text-xs text-slate-500">用藥屆滿日落在春節期間自動放寬</span>
                                 </div>
-                            </div>
-                            <div className="grid grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-medium text-slate-700">春節開始日期</label>
-                                    <input 
-                                        type="date" 
-                                        value={localStart} 
-                                        onChange={(e) => setLocalStart(e.target.value)} 
-                                        className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"
-                                        disabled={!localEnabled}
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="block text-sm font-medium text-slate-700">春節結束日期</label>
-                                    <input 
-                                        type="date" 
-                                        value={localEnd} 
-                                        onChange={(e) => setLocalEnd(e.target.value)} 
-                                        className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 outline-none"
-                                        disabled={!localEnabled}
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div className="flex items-center justify-between pt-2">
-                            <button 
-                                onClick={handleClear}
-                                className="text-slate-500 hover:text-red-600 hover:bg-slate-50 px-3 py-2 rounded-lg transition-colors flex items-center gap-1 font-medium text-sm"
-                            >
-                                <Trash2 size={16} /> 清除設定
-                            </button>
-                            <div className="flex flex-col items-end gap-2">
-                                {errorMsg && (
-                                    <span className="text-red-600 font-bold text-sm animate-pulse">{errorMsg}</span>
-                                )}
-                                <button 
-                                    onClick={handleSave}
-                                    className="bg-teal-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-teal-700 transition-colors shadow-md"
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={localEnabled}
+                                    onClick={() => {
+                                        setLocalEnabled(!localEnabled);
+                                        setErrorMsg('');
+                                    }}
+                                    className={`w-12 h-6 rounded-full transition-colors relative shrink-0 focus:outline-none focus:ring-2 focus:ring-teal-500/40 ${localEnabled ? 'bg-teal-600' : 'bg-slate-300'}`}
                                 >
-                                    設定完成
+                                    <span className={`block w-4 h-4 bg-white rounded-full shadow-sm absolute top-1 transition-all ${localEnabled ? 'left-7' : 'left-1'}`}></span>
                                 </button>
                             </div>
+
+                            <div className={`space-y-3.5 transition-opacity ${localEnabled ? 'opacity-100' : 'opacity-45 pointer-events-none'}`}>
+                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed bg-teal-50/70 px-3.5 py-2.5 rounded-xl border border-teal-100">
+                                    依據健保署規定，若慢箋用藥屆滿日落在春節連假期間，可自春節首日起提前 <strong>{localAdvanceDays || defaultValues.advanceDays} 天</strong>領藥（若一般提前10天規則更早，則取較早者）。
+                                </p>
+
+                                <div className="space-y-1.5">
+                                    <label className="block text-xs sm:text-sm font-semibold text-slate-700">
+                                        提前領藥天數 <span className="font-normal text-slate-400">(預設 {defaultValues.advanceDays} 天，範圍 1~30)</span>
+                                    </label>
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="30"
+                                            inputMode="numeric"
+                                            value={localAdvanceDays}
+                                            onChange={(e) => {
+                                                setLocalAdvanceDays(e.target.value);
+                                                setErrorMsg('');
+                                            }}
+                                            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 outline-none transition-all"
+                                            disabled={!localEnabled}
+                                        />
+                                        <span className="text-slate-500 text-sm font-medium whitespace-nowrap">天</span>
+                                    </div>
+                                </div>
+
+                                {/* 手機單欄、平板以上雙欄，確保日期欄位框線絕對不被擠壓裁切 */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1.5 min-w-0">
+                                        <label className="block text-xs sm:text-sm font-semibold text-slate-700">春節開始日期</label>
+                                        <input
+                                            type="date"
+                                            value={localStart}
+                                            onChange={(e) => {
+                                                setLocalStart(e.target.value);
+                                                setErrorMsg('');
+                                            }}
+                                            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 outline-none transition-all"
+                                            disabled={!localEnabled}
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5 min-w-0">
+                                        <label className="block text-xs sm:text-sm font-semibold text-slate-700">春節結束日期</label>
+                                        <input
+                                            type="date"
+                                            value={localEnd}
+                                            onChange={(e) => {
+                                                setLocalEnd(e.target.value);
+                                                setErrorMsg('');
+                                            }}
+                                            className="w-full h-10 px-3 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500 outline-none transition-all"
+                                            disabled={!localEnabled}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {errorMsg && (
+                                <div className="flex items-center gap-2 text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium">
+                                    <AlertCircle size={16} />
+                                    <span>{errorMsg}</span>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={handleResetDefaults}
+                                className="text-slate-500 hover:text-red-600 hover:bg-white px-3 py-2 rounded-xl border border-transparent hover:border-slate-200 transition-colors flex items-center gap-1.5 font-medium text-xs sm:text-sm"
+                            >
+                                <Trash2 size={15} /> 重設並關閉
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSave}
+                                className="bg-teal-600 text-white px-5 py-2 rounded-xl font-bold text-sm hover:bg-teal-700 active:scale-[0.98] transition-all shadow-sm"
+                            >
+                                儲存設定
+                            </button>
                         </div>
                     </div>
                 </div>
             );
         };
 
-        // --- 說明視窗組件 (Enhanced) ---
+        // --- 法規彈窗組件 (手機一鍵查閱，不佔首屏空間) ---
+        const RegulationsModal = ({ isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/50 backdrop-blur-sm"
+                    onClick={onClose}
+                >
+                    <div
+                        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[88vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="bg-gradient-to-r from-teal-700 to-teal-600 px-5 py-4 flex items-center justify-between text-white shrink-0">
+                            <h3 className="text-base sm:text-lg font-bold flex items-center gap-2">
+                                <BookOpen size={20} className="text-teal-100" />
+                                相關健保法規與注意事項
+                            </h3>
+                            <button
+                                onClick={onClose}
+                                className="text-white/80 hover:text-white hover:bg-white/15 p-1.5 rounded-lg transition-colors"
+                                aria-label="關閉法規視窗"
+                            >
+                                <XIcon size={18} />
+                            </button>
+                        </div>
+                        <div className="p-4 sm:p-5 space-y-3 overflow-y-auto custom-scrollbar bg-slate-50/70">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {REGULATION_ITEMS.map((item, idx) => (
+                                    <div key={idx} className="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-sm space-y-1.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <h4 className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                                                <span>{item.icon}</span>
+                                                <span>{item.title}</span>
+                                            </h4>
+                                        </div>
+                                        <p className="text-[11px] font-medium text-teal-700 bg-teal-50 inline-block px-2 py-0.5 rounded border border-teal-100">{item.law}</p>
+                                        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed pt-0.5">{item.content}</p>
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="text-xs text-slate-500 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 leading-relaxed">
+                                ※ 以上資訊整理自《全民健康保險醫療辦法》，若有修法或異動，請以衛生福利部中央健康保險署最新公告為準。
+                            </p>
+                        </div>
+                        <div className="px-5 py-3 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                            <button
+                                type="button"
+                                onClick={onClose}
+                                className="bg-slate-800 text-white px-5 py-2 rounded-xl font-bold text-sm hover:bg-slate-700 transition-colors"
+                            >
+                                我知道了
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 說明視窗組件 ---
         const HelpModal = ({ isOpen, onClose }) => {
             if (!isOpen) return null;
             return (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-all duration-300">
-                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl overflow-hidden transform transition-all animate-fadeIn flex flex-col max-h-[90vh]">
-                        {/* Header */}
-                        <div className="bg-gradient-to-r from-teal-600 to-teal-500 p-6 flex items-center justify-between shrink-0">
-                            <h3 className="text-2xl font-bold text-white flex items-center gap-3">
-                                <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
-                                    <Info size={24} className="text-white" />
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/55 backdrop-blur-sm"
+                    onClick={onClose}
+                >
+                    <div
+                        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden animate-fadeIn flex flex-col max-h-[88vh]"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="bg-gradient-to-r from-teal-700 to-teal-600 px-5 py-4 flex items-center justify-between text-white shrink-0">
+                            <h3 className="text-base sm:text-lg font-bold flex items-center gap-2.5">
+                                <div className="bg-white/20 p-1.5 rounded-lg">
+                                    <Info size={18} className="text-white" />
                                 </div>
                                 程式功能說明與操作指引
                             </h3>
-                            <button 
-                                onClick={onClose} 
-                                className="text-white/80 hover:text-white hover:bg-white/10 p-2 rounded-full transition-colors"
+                            <button
+                                onClick={onClose}
+                                className="text-white/80 hover:text-white hover:bg-white/15 p-1.5 rounded-lg transition-colors"
+                                aria-label="關閉說明視窗"
                             >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                                <XIcon size={18} />
                             </button>
                         </div>
 
-                        {/* Content */}
-                        <div className="p-6 md:p-8 space-y-8 overflow-y-auto custom-scrollbar flex-1 bg-slate-50">
-                            
-                            {/* Section 1: Purpose */}
-                            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-                                <h4 className="font-bold text-lg text-teal-800 mb-3 flex items-center gap-2 border-b border-slate-100 pb-2">
-                                    <span className="text-2xl">💡</span> 設計目的
+                        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto custom-scrollbar flex-1 bg-slate-50/70">
+                            <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                                <h4 className="font-bold text-sm sm:text-base text-teal-800 mb-2 flex items-center gap-2 pb-2 border-b border-slate-100">
+                                    <span>💡</span> 設計目的
                                 </h4>
-                                <p className="text-slate-600 leading-relaxed">
-                                    本工具旨在協助慢性病患者與照護者，快速推算連續處方箋的建議領藥日期，並整合健保相關規定（如提前10天領藥、春節放寬機制），避免因錯過領藥時間導致斷藥。
+                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                    本工具旨在協助慢性病患者、家屬與藥師快速推算連續處方箋的建議領藥區間，並整合健保規範（提前 10 天領藥、春節放寬機制、延後領藥順延與效期截斷），避免錯過領藥期限導致斷藥或處方失效。
                                 </p>
                             </div>
 
-                            {/* Section 2: Operation */}
-                            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-                                <h4 className="font-bold text-lg text-teal-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-                                    <span className="text-2xl">🛠️</span> 操作方式
+                            <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                                <h4 className="font-bold text-sm sm:text-base text-teal-800 mb-3 flex items-center gap-2 pb-2 border-b border-slate-100">
+                                    <span>🛠️</span> 操作方式
                                 </h4>
-                                <ul className="space-y-4">
+                                <ul className="space-y-2.5">
                                     {[
-                                        { title: "設定資訊", desc: "請先輸入您的「就診日（第1次領藥日）」、「每次藥量天數（28~30天）」及「總領藥次數」。" },
-                                        { title: "查看時程", desc: "右側會自動生成第2、3次的建議領藥區間（起始日至截止日）。" },
-                                        { title: "春節設定", desc: "點擊「春節提前領藥設定」可自訂該年度春節區間與提前天數（預設14天），系統會自動判斷是否符合提前資格。" },
-                                        { title: "延後領藥", desc: "若您實際去領藥的日期比建議時間晚，請在該次卡片輸入「實際領藥日」，系統會自動順延下一次的日期。" },
-                                        { title: "4次領藥", desc: "針對特殊開立（如21天/4次），請選擇「4次」按鈕，系統會自動調整天數限制為22天以內。" }
+                                        { title: '設定資訊', desc: '輸入「就診日期（第 1 次領藥日）」、「每次藥量天數（預設 28~30 天，亦可自訂）」及「總領藥次數（2~4 次）」。' },
+                                        { title: '查看時程', desc: '系統即時產生各次建議領藥區間（含星期顯示）、藥品預計用完日與最後領藥期限。' },
+                                        { title: '晚領順延', desc: '若實際領藥日超過建議截止日，點擊該次卡片上的「晚領調整」輸入實際領藥日，後續次數會自動順延並檢核效期。' },
+                                        { title: '春節設定', desc: '點擊上方或設定區內的「春節設定」可開啟並自訂該年度春節區間與提前天數。' },
+                                        { title: '4次領藥', desc: '針對特殊開立（如 21 天/4 次），選擇「4 次」會自動將單次上限設為 22 天內（符合 90 天法規）。' }
                                     ].map((item, idx) => (
-                                        <li key={idx} className="flex items-start gap-3">
-                                            <div className="bg-teal-50 text-teal-700 font-bold text-sm px-2.5 py-1 rounded-md shrink-0 mt-0.5 border border-teal-100">
+                                        <li key={idx} className="flex items-start gap-2.5">
+                                            <span className="bg-teal-50 text-teal-700 font-bold text-xs px-2 py-0.5 rounded-md shrink-0 mt-0.5 border border-teal-200/70">
                                                 {item.title}
-                                            </div>
-                                            <span className="text-slate-600 text-sm md:text-base leading-relaxed">{item.desc}</span>
+                                            </span>
+                                            <span className="text-slate-600 text-xs sm:text-sm leading-relaxed">{item.desc}</span>
                                         </li>
                                     ))}
                                 </ul>
                             </div>
 
-                            {/* Section 3: Logic */}
-                            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-                                <h4 className="font-bold text-lg text-teal-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-                                    <span className="text-2xl">🧮</span> 計算邏輯與限制
+                            <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+                                <h4 className="font-bold text-sm sm:text-base text-teal-800 mb-3 flex items-center gap-2 pb-2 border-b border-slate-100">
+                                    <span>🧮</span> 計算邏輯與匯出提醒
                                 </h4>
-                                <ul className="space-y-3 pl-2">
-                                    <li className="flex gap-3 text-slate-600 text-sm md:text-base">
-                                        <span className="text-teal-500 font-bold">•</span>
-                                        <span><strong>一般規則：</strong>建議領藥起始日 = 藥品預計用完日 - 10天。</span>
+                                <ul className="space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                                    <li className="flex gap-2">
+                                        <span className="text-teal-600 font-bold">•</span>
+                                        <span><strong>一般規則：</strong>建議領藥起始日 = 藥品預計用完日 − 10 天。</span>
                                     </li>
-                                    <li className="flex gap-3 text-slate-600 text-sm md:text-base">
-                                        <span className="text-teal-500 font-bold">•</span>
-                                        <span><strong>春節規則：</strong>若藥品用完日落在春節期間，起始日 = 春節開始日 - 設定提前天數。</span>
+                                    <li className="flex gap-2">
+                                        <span className="text-teal-600 font-bold">•</span>
+                                        <span><strong>春節規則：</strong>用藥屆滿日落在春節期間時，起始日放寬為「春節首日 − 設定提前天數」（與一般規則取較早者）。</span>
                                     </li>
-                                    <li className="flex gap-3 text-slate-600 text-sm md:text-base">
-                                        <span className="text-teal-500 font-bold">•</span>
-                                        <span><strong>效期限制：</strong>若計算出的領藥截止日超過處方箋有效期限，系統會自動截斷並提示「受限於效期」。若起始日已過期，則會顯示紅色警示需重新看診。</span>
+                                    <li className="flex gap-2">
+                                        <span className="text-teal-600 font-bold">•</span>
+                                        <span><strong>效期限制：</strong>若領藥截止日超過處方最後有效日，將自動截斷並標示「受限效期」；若起始日已逾效期則警示需重新看診。</span>
                                     </li>
-                                    <li className="flex gap-3 text-slate-500 text-sm italic bg-slate-50 p-3 rounded-lg border border-slate-200 mt-2">
-                                        <span className="text-slate-400 font-bold">ℹ️</span>
-                                        <span>本程式僅為輔助工具，實際領藥資格仍以健保卡讀取結果與醫療院所/藥局判定為準。</span>
+                                    <li className="flex gap-2">
+                                        <span className="text-teal-600 font-bold">•</span>
+                                        <span><strong>分享與行事曆：</strong>可點「複製時程表」貼至 LINE 分享，或點卡片上的 <Download className="inline w-3.5 h-3.5 mx-0.5 text-teal-600" /> 下載 .ics 匯入 Google / Apple 行事曆。</span>
                                     </li>
                                 </ul>
-                            </div>
-
-                            {/* Section 4: Export & Calendar */}
-                            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
-                                <h4 className="font-bold text-lg text-teal-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
-                                    <span className="text-2xl">📅</span> 日期匯出與行事曆提醒
-                                </h4>
-                                <ul className="space-y-4">
-                                    <li className="flex items-start gap-3">
-                                        <div className="bg-teal-50 text-teal-700 font-bold text-sm px-2.5 py-1 rounded-md shrink-0 mt-0.5 border border-teal-100">
-                                            一鍵複製文字
-                                        </div>
-                                        <span className="text-slate-600 text-sm md:text-base leading-relaxed">
-                                            點擊「複製時程表」按鈕，即可將完整的領藥日期資訊複製到剪貼簿，方便直接貼上 Line 或其他通訊軟體分享給家人。
-                                        </span>
-                                    </li>
-                                    <li className="flex items-start gap-3">
-                                        <div className="bg-teal-50 text-teal-700 font-bold text-sm px-2.5 py-1 rounded-md shrink-0 mt-0.5 border border-teal-100">
-                                            加入行事曆
-                                        </div>
-                                        <span className="text-slate-600 text-sm md:text-base leading-relaxed">
-                                            在建議領藥時程表的每一張卡片右上角，點擊 <Download className="inline w-4 h-4 mx-1 text-slate-500" /> 圖示，即可下載 .ics 檔案。開啟檔案後可直接將領藥提醒加入 Google 日曆或 Apple 行事曆中，避免忘記領藥。
-                                        </span>
-                                    </li>
-                                </ul>
+                                <p className="text-xs text-slate-500 italic bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 mt-3">
+                                    ℹ️ 本程式僅為輔助工具，實際領藥資格仍以健保卡讀取結果與醫療院所／藥局判定為準。
+                                </p>
                             </div>
                         </div>
 
-                        {/* Footer */}
-                        <div className="p-4 bg-white border-t border-slate-100 flex justify-end shrink-0">
-                            <button 
+                        <div className="px-5 py-3 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                            <button
+                                type="button"
                                 onClick={onClose}
-                                className="bg-slate-800 text-white px-8 py-3 rounded-xl font-bold hover:bg-slate-700 transition-all shadow-lg hover:shadow-xl active:scale-95"
+                                className="bg-slate-800 text-white px-6 py-2 rounded-xl font-bold text-sm hover:bg-slate-700 transition-colors shadow-sm"
                             >
                                 關閉視窗
                             </button>
@@ -331,36 +580,93 @@
             );
         };
 
-        // --- 法規與注意事項組件 ---
-        const RegulationsSection = ({ className }) => (
-            <section className={`bg-white/80 backdrop-blur-sm rounded-2xl p-6 text-slate-700 space-y-5 text-base leading-relaxed border border-slate-200 shadow-sm ${className}`}>
-                <div className="flex items-center gap-2 text-slate-800 font-bold border-b border-slate-300 pb-3 mb-2">
-                    <BookOpen size={20} />
-                    <h3 className="text-lg">相關法規與注意事項</h3>
-                </div>
-                <div className="grid grid-cols-1 gap-y-6">
-                    <div>
-                        <h4 className="font-bold text-slate-800 mb-1 text-base">📅 處方箋有效期限 (全民健康保險醫療辦法 第23條)</h4>
-                        <p>慢箋有效期間自醫師開立日起算，至多 <strong>90天</strong>。一般藥品每次給予 <strong>30天</strong> 以下用藥量；但「腹膜透析液」按病情需要，得一次給予 <strong>31天</strong> 以下之用藥量。逾期後處方箋即失效。</p>
+        // --- 電腦版法規區塊 & 手機版摺疊法規 ---
+        const RegulationsBlock = ({ mobileCollapsible = false }) => {
+            const [expanded, setExpanded] = useState(false);
+
+            if (mobileCollapsible) {
+                return (
+                    <section className="bg-white/95 rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <button
+                            type="button"
+                            onClick={() => setExpanded(!expanded)}
+                            className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors"
+                            aria-expanded={expanded}
+                        >
+                            <div className="flex items-center gap-2 text-slate-700 font-bold text-sm">
+                                <BookOpen size={16} className="text-teal-600" />
+                                <span>相關法規與注意事項</span>
+                                <span className="text-[11px] font-normal text-slate-400">(健保醫療辦法)</span>
+                            </div>
+                            <ChevronDown
+                                size={18}
+                                className={`text-slate-400 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                            />
+                        </button>
+                        {expanded && (
+                            <div className="px-3.5 pb-3.5 pt-2 border-t border-slate-100 space-y-2.5 animate-fadeIn">
+                                {REGULATION_ITEMS.map((item, idx) => (
+                                    <div key={idx} className="bg-slate-50/80 rounded-xl p-3 border border-slate-200/70 space-y-1">
+                                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                                            <h4 className="font-bold text-xs text-slate-800 flex items-center gap-1">
+                                                <span>{item.icon}</span>
+                                                <span>{item.title}</span>
+                                            </h4>
+                                            <span className="text-[10px] font-medium text-teal-700 bg-white px-1.5 py-0.5 rounded border border-teal-100">{item.law}</span>
+                                        </div>
+                                        <p className="text-xs text-slate-600 leading-relaxed">{item.content}</p>
+                                    </div>
+                                ))}
+                                <p className="text-[11px] text-slate-500 px-1">
+                                    ※ 整理自《全民健康保險醫療辦法》，若有修法異動，請以中央健康保險署最新公告為準。
+                                </p>
+                            </div>
+                        )}
+                    </section>
+                );
+            }
+
+            return (
+                <section className="bg-white/90 backdrop-blur-sm rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div className="flex items-center gap-2 text-slate-800 font-bold">
+                            <BookOpen size={18} className="text-teal-600" />
+                            <h3 className="text-base">相關法規與注意事項</h3>
+                        </div>
+                        <span className="text-xs text-slate-400">依《全民健康保險醫療辦法》整理</span>
                     </div>
-                    <div>
-                        <h4 className="font-bold text-slate-800 mb-1 text-base">💊 提前領藥規定 (全民健康保險醫療辦法 第24條)</h4>
-                        <p>領藥時間為：建議於上次給藥期間屆滿前 <strong>10 天內</strong>，憑原處方箋及健保卡領取下個月藥品。</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        {REGULATION_ITEMS.map((item, idx) => (
+                            <div key={idx} className="bg-slate-50/75 rounded-xl p-3.5 border border-slate-200/70 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <h4 className="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                                        <span>{item.icon}</span>
+                                        <span>{item.title}</span>
+                                    </h4>
+                                    <span className="text-[11px] font-medium text-teal-700 bg-white px-2 py-0.5 rounded border border-teal-100">{item.law}</span>
+                                </div>
+                                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{item.content}</p>
+                            </div>
+                        ))}
                     </div>
-                    <div>
-                        <h4 className="font-bold text-slate-800 mb-1 text-base">✈️ 出國預領藥品 (全民健康保險醫療辦法 第25條)</h4>
-                        <p>保險對象如預定出國、返回離島地區或為遠洋漁船船員出海作業，得於領藥時出具切結書及相關證明文件（如機票、船票），<strong>得一次領取該處方箋總用藥量</strong>。</p>
-                    </div>
-                    <div>
-                        <h4 className="font-bold text-slate-800 mb-1 text-base">⚠️ 遺失補發規定</h4>
-                        <p>慢箋若遺失或逾期，<strong>醫療機構不得補發</strong>。保險對象需重新掛號就醫，由醫師重新開立新的處方箋。</p>
-                    </div>
-                </div>
-                <div className="bg-white p-4 rounded-lg border border-slate-200 text-sm mt-4">
-                    <p className="text-slate-500">※ 以上資訊整理自《全民健康保險醫療辦法》，若有修法或異動，請以衛生福利部中央健康保險署最新公告為準。</p>
-                </div>
-            </section>
-        );
+                </section>
+            );
+        };
+
+        // --- 日期顯示元件 (含星期與週末著色) ---
+        const DateWithWeekday = ({ dateStr, compactYear = false, className = '' }) => {
+            if (!dateStr) return null;
+            const wd = getWeekday(dateStr);
+            const weekend = isWeekend(dateStr);
+            return (
+                <span className={`inline-flex items-baseline gap-0.5 whitespace-nowrap ${className}`}>
+                    <span>{compactYear ? formatMonthDay(dateStr) : formatDate(dateStr)}</span>
+                    <span className={`text-[0.65em] font-sans font-semibold ${weekend ? 'text-rose-500' : 'opacity-70'}`}>
+                        ({wd})
+                    </span>
+                </span>
+            );
+        };
 
         function App() {
             // ************************************************************
@@ -369,7 +675,6 @@
             // ************************************************************
 
             // 1. 預設是否開啟春節功能？ (true: 開啟, false: 關閉)
-            //    說明：春節過後可改為 false，明年要用時再改回 true
             const DEFAULT_SPRING_MODE_ENABLED = false;
 
             // 2. 預設春節開始日期 (格式: YYYY-MM-DD)
@@ -379,365 +684,410 @@
             const DEFAULT_SPRING_END_DATE = '2026-02-22';
 
             // 4. 預設提前領藥天數 (單位: 天)
-            //    說明：健保署公告放寬天數，通常為 10 天或 14 天
             const DEFAULT_SPRING_ADVANCE_DAYS = 14;
 
             // ************************************************************
             //                   設定結束 (下方程式碼請勿更動)
             // ************************************************************
 
-            const getTaiwanToday = () => {
-                try {
-                    return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
-                } catch (e) {
-                    return new Date().toISOString().slice(0, 10);
-                }
-            };
+            const todayStr = useMemo(() => getTaiwanToday(), []);
 
-            const [startDate, setStartDate] = useState(getTaiwanToday());
+            const [startDate, setStartDate] = useState(todayStr);
             const [daysPerPrescription, setDaysPerPrescription] = useState(28);
+            const [customDaysInput, setCustomDaysInput] = useState('28');
+            const [daysHint, setDaysHint] = useState('');
             const [totalRefills, setTotalRefills] = useState(3);
-            const [results, setResults] = useState([]);
-            const [actualPickupDates, setActualPickupDates] = useState({});
-            const [expiryDate, setExpiryDate] = useState('');
-            const [copySuccess, setCopySuccess] = useState(false);
-            
-            const [inputErrors, setInputErrors] = useState({});
 
-            // 春節設定狀態 - 使用預設常數
+            const [actualPickupDates, setActualPickupDates] = useState({});
+            const [expandedLateIds, setExpandedLateIds] = useState({});
+            const [inputErrors, setInputErrors] = useState({});
+            const [copySuccess, setCopySuccess] = useState(false);
+
+            // 春節設定狀態
             const [showSpringModal, setShowSpringModal] = useState(false);
             const [springStart, setSpringStart] = useState(DEFAULT_SPRING_START_DATE);
             const [springEnd, setSpringEnd] = useState(DEFAULT_SPRING_END_DATE);
             const [springAdvanceDays, setSpringAdvanceDays] = useState(DEFAULT_SPRING_ADVANCE_DAYS);
             const [isSpringEnabled, setIsSpringEnabled] = useState(DEFAULT_SPRING_MODE_ENABLED);
 
-            // 說明視窗狀態
+            // 說明與法規彈窗狀態
             const [showHelpModal, setShowHelpModal] = useState(false);
+            const [showRegulationsModal, setShowRegulationsModal] = useState(false);
 
+            const maxAllowedDays = totalRefills === 4 ? 22 : 31;
+            const dayOptions = totalRefills === 4 ? [21, 22] : [28, 29, 30];
+
+            // 當基本處方參數改變時，重設實際領藥順延狀態，避免舊順延日期產生矛盾
             useEffect(() => {
                 setActualPickupDates({});
+                setExpandedLateIds({});
                 setInputErrors({});
-            }, [startDate]);
+            }, [startDate, daysPerPrescription, totalRefills]);
 
-            // 當選擇4次時，若天數超過22天，自動調回21天
-            useEffect(() => {
-                if (totalRefills === 4 && daysPerPrescription > 22) {
-                    setDaysPerPrescription(21);
+            // 核心計算邏輯 (useMemo 確保同步無閃爍)
+            const { results, expiryDate, deadlineDateStr, totalDays } = useMemo(() => {
+                const startDt = parseIsoDateUtc(startDate);
+                if (!startDt || !daysPerPrescription || daysPerPrescription < 1) {
+                    return { results: [], expiryDate: '', deadlineDateStr: '', totalDays: 0 };
                 }
-            }, [totalRefills]);
 
-            const formatDate = (dateString) => {
-                if (!dateString) return '';
-                try {
-                    const d = new Date(dateString);
-                    if (isNaN(d.getTime())) return '';
-                    const year = d.getUTCFullYear();
-                    const month = String(d.getUTCMonth() + 1).padStart(2, '0');
-                    const day = String(d.getUTCDate()).padStart(2, '0');
-                    return `${year}/${month}/${day}`;
-                } catch (e) {
-                    return '';
-                }
-            };
+                const startTs = startDt.getTime();
+                const calcTotalDays = daysPerPrescription * totalRefills;
+                const expiryTs = startTs + calcTotalDays * ONE_DAY_MS;
+                const calcExpiryDate = new Date(expiryTs).toISOString().slice(0, 10);
+                const deadlineTs = expiryTs - ONE_DAY_MS;
+                const calcDeadlineStr = new Date(deadlineTs).toISOString().slice(0, 10);
 
-            const getExpiryWarning = (dateString) => {
-                if (!dateString) return null;
-                try {
-                    const d = new Date(dateString);
-                    if (isNaN(d.getTime())) return null;
-                    const prevDateTimestamp = d.getTime() - 24 * 60 * 60 * 1000;
-                    const prevDate = new Date(prevDateTimestamp);
-                    return formatDate(prevDate.toISOString().slice(0, 10));
-                } catch (e) {
-                    return null;
-                }
-            };
+                const calcResults = [];
 
-            // 取得「逾...無效」的日期 (YYYY-MM-DD)，即有效期限減1天 (最後有效日)
-            const getValidLimitDateStr = (expiryStr) => {
-                if (!expiryStr) return null;
-                try {
-                    const d = new Date(expiryStr);
-                    if (isNaN(d.getTime())) return null;
-                    // 有效期限日 - 1天 = 最後可領藥日
-                    const prevDateTimestamp = d.getTime() - 24 * 60 * 60 * 1000;
-                    return new Date(prevDateTimestamp).toISOString().slice(0, 10);
-                } catch (e) {
-                    return null;
-                }
-            }
+                // --- 第 1 次領藥邏輯 ---
+                const actualDate1 = actualPickupDates[1] || '';
+                const actualDt1 = parseIsoDateUtc(actualDate1);
+                const effectiveStartTs1 = actualDt1 ? actualDt1.getTime() : startTs;
+                const medsEndTs1 = effectiveStartTs1 + daysPerPrescription * ONE_DAY_MS;
 
-            const isWeekend = (dateString) => {
-                if (!dateString) return false;
-                try {
-                    const day = new Date(dateString).getUTCDay();
-                    return day === 0 || day === 6;
-                } catch (e) {
-                    return false;
+                calcResults.push({
+                    id: 1,
+                    title: '第 1 次領藥',
+                    subtitle: '就診日',
+                    pickupStart: startDate,
+                    pickupEnd: startDate,
+                    medsEnd: new Date(medsEndTs1).toISOString().slice(0, 10),
+                    canDownload: false,
+                    isEditable: true,
+                    actualDate: actualDate1,
+                    isDelayed: !!actualDate1,
+                    isShiftedByPrev: false,
+                    isOverdue: false,
+                    isSpringEarly: false,
+                    isCapped: false
+                });
+
+                let currentBaseTs = effectiveStartTs1;
+                let prevWasDelayed = !!actualDate1;
+
+                // --- 第 2 ~ N 次領藥迴圈 ---
+                for (let i = 1; i < totalRefills; i++) {
+                    const refillId = i + 1;
+                    const idealNextCycleTs = currentBaseTs + daysPerPrescription * ONE_DAY_MS;
+
+                    const normalPickupStartTs = idealNextCycleTs - 10 * ONE_DAY_MS;
+                    let pickupStartTs = normalPickupStartTs;
+                    const pickupEndTs = idealNextCycleTs;
+
+                    const idealMedsEndStr = new Date(idealNextCycleTs).toISOString().slice(0, 10);
+                    let isSpringEarly = false;
+
+                    if (isSpringEnabled && springStart && springEnd) {
+                        if (idealMedsEndStr >= springStart && idealMedsEndStr <= springEnd) {
+                            const springStartDt = parseIsoDateUtc(springStart);
+                            if (springStartDt) {
+                                const springPickupTs = Math.max(
+                                    currentBaseTs,
+                                    springStartDt.getTime() - springAdvanceDays * ONE_DAY_MS
+                                );
+                                // 僅當春節提前日期確實比一般提前10天更早時才套用
+                                if (springPickupTs < normalPickupStartTs) {
+                                    pickupStartTs = springPickupTs;
+                                    isSpringEarly = true;
+                                }
+                            }
+                        }
+                    }
+
+                    const pickupStartStr = new Date(pickupStartTs).toISOString().slice(0, 10);
+                    let pickupEndStr = new Date(pickupEndTs).toISOString().slice(0, 10);
+
+                    const isOverdue = pickupStartTs > deadlineTs;
+                    let isCapped = false;
+                    if (!isOverdue && pickupEndStr > calcDeadlineStr) {
+                        pickupEndStr = calcDeadlineStr;
+                        isCapped = true;
+                    }
+
+                    const actualDateInput = actualPickupDates[refillId] || '';
+                    const actualDt = parseIsoDateUtc(actualDateInput);
+                    const effectiveStartTs = actualDt ? actualDt.getTime() : idealNextCycleTs;
+                    const medsEndTs = effectiveStartTs + daysPerPrescription * ONE_DAY_MS;
+
+                    calcResults.push({
+                        id: refillId,
+                        title: `第 ${refillId} 次領藥`,
+                        subtitle: '',
+                        pickupStart: pickupStartStr,
+                        pickupEnd: pickupEndStr,
+                        medsEnd: new Date(medsEndTs).toISOString().slice(0, 10),
+                        canDownload: !isOverdue,
+                        isEditable: true,
+                        actualDate: actualDateInput,
+                        isDelayed: !!actualDateInput,
+                        isShiftedByPrev: prevWasDelayed,
+                        isOverdue,
+                        isSpringEarly,
+                        isCapped
+                    });
+
+                    currentBaseTs = effectiveStartTs;
+                    prevWasDelayed = prevWasDelayed || !!actualDateInput;
                 }
-            };
+
+                return {
+                    results: calcResults,
+                    expiryDate: calcExpiryDate,
+                    deadlineDateStr: calcDeadlineStr,
+                    totalDays: calcTotalDays
+                };
+            }, [startDate, daysPerPrescription, totalRefills, actualPickupDates, springStart, springEnd, springAdvanceDays, isSpringEnabled]);
 
             const handleRefillsChange = (count) => {
                 setTotalRefills(count);
-                if (count === 4) {
+                setDaysHint('');
+                if (count === 4 && daysPerPrescription > 22) {
                     setDaysPerPrescription(21);
-                } else {
-                    // 若原本是 4 次切回 2 或 3 次，預設改回 28
-                    if (totalRefills === 4) {
-                        setDaysPerPrescription(28);
-                    }
+                    setCustomDaysInput('21');
+                } else if (count !== 4 && totalRefills === 4) {
+                    setDaysPerPrescription(28);
+                    setCustomDaysInput('28');
                 }
             };
 
+            const handleSelectDayPreset = (days) => {
+                setDaysPerPrescription(days);
+                setCustomDaysInput(String(days));
+                setDaysHint('');
+            };
+
+            const handleCustomDaysChange = (rawVal) => {
+                // 僅允許空字串或數字輸入
+                if (rawVal === '') {
+                    setCustomDaysInput('');
+                    setDaysHint('');
+                    return;
+                }
+                if (!/^\d+$/.test(rawVal)) return;
+
+                let num = parseInt(rawVal, 10);
+                if (num > maxAllowedDays) {
+                    num = maxAllowedDays;
+                    setDaysHint(totalRefills === 4 ? '4 次領藥上限 22 天' : '單次上限 31 天');
+                } else {
+                    setDaysHint('');
+                }
+                setCustomDaysInput(String(num));
+                if (num >= 1) {
+                    setDaysPerPrescription(num);
+                }
+            };
+
+            const handleCustomDaysBlur = () => {
+                const num = parseInt(customDaysInput, 10);
+                if (!num || num < 1) {
+                    setCustomDaysInput(String(daysPerPrescription));
+                } else {
+                    const clamped = Math.min(maxAllowedDays, Math.max(1, num));
+                    setDaysPerPrescription(clamped);
+                    setCustomDaysInput(String(clamped));
+                }
+            };
+
+            const toggleLatePanel = (refillId) => {
+                setExpandedLateIds(prev => ({
+                    ...prev,
+                    [refillId]: !prev[refillId]
+                }));
+            };
+
             const handleActualDateChange = (refillId, newDate, limitDate) => {
+                // 清除此筆之後的所有延後紀錄，防止連鎖時間衝突
+                const pruneDownstream = (obj) => {
+                    const next = {};
+                    Object.keys(obj).forEach((k) => {
+                        if (Number(k) < refillId) next[k] = obj[k];
+                    });
+                    return next;
+                };
+
                 if (!newDate) {
-                    setActualPickupDates(prev => ({ ...prev, [refillId]: newDate }));
+                    setActualPickupDates(prev => {
+                        const next = pruneDownstream(prev);
+                        return next;
+                    });
                     setInputErrors(prev => ({ ...prev, [refillId]: null }));
                     return;
                 }
 
-                // 檢查是否超過「有效期限（最後領藥日）」
-                const oneDayMs = 24 * 60 * 60 * 1000;
-                const startTimestamp = new Date(startDate).getTime();
-                const totalDays = daysPerPrescription * totalRefills;
-                const expiryTimestamp = startTimestamp + (totalDays * oneDayMs);
-                const deadlineTimestamp = expiryTimestamp - oneDayMs;
-                const deadlineDateStr = new Date(deadlineTimestamp).toISOString().slice(0, 10);
+                if (deadlineDateStr && newDate > deadlineDateStr) {
+                    setInputErrors(prev => ({
+                        ...prev,
+                        [refillId]: `日期 (${formatDate(newDate)}) 已超過處方最後領藥日 (${formatDate(deadlineDateStr)})，處方箋已失效！`
+                    }));
+                    setActualPickupDates(prev => pruneDownstream(prev));
+                    return;
+                }
 
-                if (newDate > deadlineDateStr) {
-                    setTimeout(() => {
-                        alert(`您輸入的日期 (${formatDate(newDate)}) 已超過處方箋有效期限 (逾 ${formatDate(deadlineDateStr)} 無效)，處方箋可能已失效！`);
-                    }, 50);
-                    setActualPickupDates(prev => ({ ...prev, [refillId]: '' }));
+                if (refillId === 1 && newDate < startDate) {
+                    setInputErrors(prev => ({
+                        ...prev,
+                        [refillId]: `實際領藥日不能早於就診日 (${formatDate(startDate)})。`
+                    }));
+                    setActualPickupDates(prev => pruneDownstream(prev));
                     return;
                 }
 
                 if (limitDate && newDate <= limitDate) {
                     setInputErrors(prev => ({
                         ...prev,
-                        [refillId]: `您輸入的日期 (${formatDate(newDate)}) 未超過建議領藥期限，不需要順延喔！`
+                        [refillId]: `此日期 (${formatDate(newDate)}) 未超過建議截止日 (${formatDate(limitDate)})，不需順延。`
                     }));
-                    
-                    setActualPickupDates(prev => ({ ...prev, [refillId]: '' }));
+                    setActualPickupDates(prev => pruneDownstream(prev));
                     return;
                 }
 
                 setInputErrors(prev => ({ ...prev, [refillId]: null }));
-                setActualPickupDates(prev => ({ ...prev, [refillId]: newDate }));
+                setActualPickupDates(prev => ({
+                    ...pruneDownstream(prev),
+                    [refillId]: newDate
+                }));
             };
 
-            useEffect(() => {
-                if (!startDate) return;
-                try {
-                    const oneDayMs = 24 * 60 * 60 * 1000;
-                    const startTimestamp = new Date(startDate).getTime();
-                    if (isNaN(startTimestamp)) return;
-
-                    const totalDays = daysPerPrescription * totalRefills;
-                    // 有效期限: 開立日 + 總天數
-                    const expiryTimestamp = startTimestamp + (totalDays * oneDayMs);
-                    const expiryDateStr = new Date(expiryTimestamp).toISOString().slice(0, 10);
-                    setExpiryDate(expiryDateStr);
-                    
-                    // 「逾期無效日」的字串 (處方箋有效期限最後一天)
-                    const deadlineTimestamp = expiryTimestamp - oneDayMs;
-                    const deadlineDateStr = new Date(deadlineTimestamp).toISOString().slice(0, 10);
-                    
-                    const validLimitTimestamp = deadlineTimestamp; 
-
-                    const calcResults = [];
-                    
-                    // --- 第 1 次領藥邏輯 ---
-                    const actualDateInput1 = actualPickupDates[1];
-                    let effectiveStartTimestamp1 = startTimestamp;
-                    
-                    if (actualDateInput1) {
-                        const actualTs = new Date(actualDateInput1).getTime();
-                        if (!isNaN(actualTs)) {
-                            effectiveStartTimestamp1 = actualTs;
-                        }
-                    }
-                    
-                    const medsEndTimestamp1 = effectiveStartTimestamp1 + (daysPerPrescription * oneDayMs);
-
-                    calcResults.push({
-                        id: 1,
-                        title: '第 1 次領藥 (就診日)',
-                        pickupStart: startDate,
-                        pickupEnd: startDate,
-                        medsEnd: new Date(medsEndTimestamp1).toISOString().slice(0, 10),
-                        canDownload: false,
-                        isEditable: true,
-                        actualDate: actualDateInput1 || '',
-                        isDelayed: !!actualDateInput1,
-                        isOverdue: false,
-                        isSpringEarly: false,
-                        isCapped: false
-                    });
-
-                    let currentBaseTimestamp = effectiveStartTimestamp1;
-
-                    // --- 第 2, 3, (4) 次領藥迴圈 ---
-                    for (let i = 1; i < totalRefills; i++) {
-                        const refillId = i + 1;
-                        
-                        const idealNextCycleStartTimestamp = currentBaseTimestamp + (daysPerPrescription * oneDayMs);
-                        
-                        let pickupStartTimestamp = idealNextCycleStartTimestamp - (10 * oneDayMs);
-                        const pickupEndTimestamp = idealNextCycleStartTimestamp;
-                        
-                        const idealMedsEndStr = new Date(idealNextCycleStartTimestamp).toISOString().slice(0, 10);
-                        let isSpringEarly = false;
-
-                        if (isSpringEnabled && springStart && springEnd) {
-                            if (idealMedsEndStr >= springStart && idealMedsEndStr <= springEnd) {
-                                const springStartTs = new Date(springStart).getTime();
-                                if (!isNaN(springStartTs)) {
-                                    pickupStartTimestamp = springStartTs - (springAdvanceDays * oneDayMs);
-                                    isSpringEarly = true;
-                                }
-                            }
-                        }
-
-                        let pickupStartStr = new Date(pickupStartTimestamp).toISOString().slice(0, 10);
-                        let pickupEndStr = new Date(pickupEndTimestamp).toISOString().slice(0, 10);
-
-                        const isOverdue = pickupStartTimestamp > deadlineTimestamp;
-
-                        let isCapped = false;
-                        if (!isOverdue && pickupEndStr > deadlineDateStr) {
-                            pickupEndStr = deadlineDateStr;
-                            isCapped = true;
-                        }
-
-                        const actualDateInput = actualPickupDates[refillId];
-                        let effectiveStartTimestamp = idealNextCycleStartTimestamp;
-                        
-                        if (actualDateInput) {
-                            const actualTs = new Date(actualDateInput).getTime();
-                            if (!isNaN(actualTs)) {
-                                effectiveStartTimestamp = actualTs;
-                            }
-                        }
-
-                        const medsEndTimestamp = effectiveStartTimestamp + (daysPerPrescription * oneDayMs);
-                        const finalMedsEndStr = new Date(medsEndTimestamp).toISOString().slice(0, 10);
-
-                        calcResults.push({
-                            id: refillId,
-                            title: `第 ${refillId} 次領藥`,
-                            pickupStart: pickupStartStr,
-                            pickupEnd: pickupEndStr,
-                            medsEnd: finalMedsEndStr,
-                            canDownload: !isOverdue,
-                            isEditable: true,
-                            actualDate: actualDateInput || '',
-                            isDelayed: !!actualDateInput,
-                            isOverdue: isOverdue,
-                            isSpringEarly: isSpringEarly,
-                            isCapped: isCapped
-                        });
-                        
-                        currentBaseTimestamp = effectiveStartTimestamp;
-                    }
-                    setResults(calcResults);
-                } catch (e) {
-                    console.error("Calc error", e);
-                }
-            }, [startDate, daysPerPrescription, totalRefills, actualPickupDates, springStart, springEnd, springAdvanceDays, isSpringEnabled]);
-
-            // 計算 input max 日期 (YYYY-MM-DD)
-            const getMaxInputDate = () => {
-                if(!expiryDate) return "";
-                // 最後領藥日 = expiryDate - 1天
-                const d = new Date(expiryDate);
-                const prevDateTimestamp = d.getTime() - 24 * 60 * 60 * 1000;
-                return new Date(prevDateTimestamp).toISOString().slice(0, 10);
-            };
-            const maxInputDate = getMaxInputDate();
-
+            // 修正 RFC 5545：全天事件 DTEND 必須為隔日 (exclusive)，且使用 CRLF
             const downloadICS = (item) => {
                 try {
                     const targetDate = item.actualDate || item.pickupStart;
                     if (!targetDate) return;
+                    const nextDate = addDaysStr(targetDate, 1);
+                    if (!nextDate) return;
+
                     const eventStart = targetDate.replace(/-/g, '');
-                    const icsContent = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//MyChronicPrescriptionCalculator//TW\nBEGIN:VEVENT\nUID:${new Date().getTime()}-${item.id}@calculator\nDTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z\nDTSTART;VALUE=DATE:${eventStart}\nDTEND;VALUE=DATE:${eventStart}\nSUMMARY:慢箋領藥 (${item.title})\nDESCRIPTION:領藥區間：${item.pickupStart} 至 ${item.pickupEnd}。\nBEGIN:VALARM\nTRIGGER:-PT15H\nDESCRIPTION:Reminder\nACTION:DISPLAY\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR`;
+                    const eventEnd = nextDate.replace(/-/g, '');
+                    const dtStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                    const description = [
+                        `領藥區間：${formatDate(item.pickupStart)} (${getWeekday(item.pickupStart)}) 至 ${formatDate(item.pickupEnd)} (${getWeekday(item.pickupEnd)})`,
+                        `藥品預計用完日：${formatDate(item.medsEnd)} (${getWeekday(item.medsEnd)})`,
+                        deadlineDateStr ? `處方最後領藥日：${formatDate(deadlineDateStr)} (${getWeekday(deadlineDateStr)})` : ''
+                    ].filter(Boolean).join('\\n');
+
+                    const icsContent = [
+                        'BEGIN:VCALENDAR',
+                        'VERSION:2.0',
+                        'PRODID:-//ShrimpPharmacist//ChronicPrescriptionCalculator//TW',
+                        'CALSCALE:GREGORIAN',
+                        'BEGIN:VEVENT',
+                        `UID:${Date.now()}-${item.id}@chronic-rx-calc`,
+                        `DTSTAMP:${dtStamp}`,
+                        `DTSTART;VALUE=DATE:${eventStart}`,
+                        `DTEND;VALUE=DATE:${eventEnd}`,
+                        `SUMMARY:慢箋領藥提醒 (${item.title})`,
+                        `DESCRIPTION:${description}`,
+                        'BEGIN:VALARM',
+                        'TRIGGER:-PT15H',
+                        'DESCRIPTION:慢箋領藥提醒',
+                        'ACTION:DISPLAY',
+                        'END:VALARM',
+                        'END:VEVENT',
+                        'END:VCALENDAR'
+                    ].join('\r\n');
+
                     const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                    const url = window.URL.createObjectURL(blob);
                     const link = document.createElement('a');
-                    link.href = window.URL.createObjectURL(blob);
-                    link.setAttribute('download', `慢箋領藥_${targetDate}.ics`);
+                    link.href = url;
+                    link.setAttribute('download', `慢箋領藥_${item.title}_${targetDate}.ics`);
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
-                } catch (e) {}
-            };
-
-            const copyToClipboard = () => {
-                try {
-                    const lines = [`💊 慢箋領藥時程表`, `就診日: ${formatDate(startDate)}`, `------------------------`];
-                    if(isSpringEnabled && springStart && springEnd) {
-                        lines.push(`🧧 春節假期: ${formatDate(springStart)}~${formatDate(springEnd)}`);
-                    }
-                    results.forEach(r => {
-                        if (r.id === 1) {
-                            if (r.isDelayed) {
-                                lines.push(`${r.title}: ${formatDate(r.actualDate)} (已領/延後)`);
-                            } else {
-                                lines.push(`${r.title}: ${formatDate(r.pickupStart)} (已領)`);
-                            }
-                        } else {
-                            if (r.isOverdue) {
-                                lines.push(`${r.title}: ⚠️ 建議領藥時間已超過處方箋效期，需重新看診。`);
-                            } else {
-                                let note = "";
-                                if (r.isSpringEarly) note += "(春節提前)";
-                                if (r.isDelayed) note += "(順延)";
-                                if (r.isCapped) note += "(受限效期)";
-                                
-                                lines.push(`${r.title}: ${formatDate(r.pickupStart)} ~ ${formatDate(r.pickupEnd)} ${note}`);
-                            }
-                        }
-                    });
-                    lines.push(`------------------------`);
-                    const w = getExpiryWarning(expiryDate);
-                    if (w) {
-                        lines.push(`⚠️ 處方箋有效期限(最後領藥日): 逾 ${w} 無效`);
-                    } else {
-                        lines.push(`⚠️ 處方箋有效期限: ${formatDate(expiryDate)} 止`);
-                    }
-                    lines.push(`由「慢箋領藥日期計算機」製作`);
-                    
-                    const text = lines.join('\n');
-                    const textArea = document.createElement("textarea");
-                    textArea.value = text;
-                    textArea.style.position = "fixed"; 
-                    textArea.style.left = "-9999px";
-                    textArea.style.top = "0";
-                    document.body.appendChild(textArea);
-                    textArea.focus();
-                    textArea.select();
-                    
-                    try {
-                        const successful = document.execCommand('copy');
-                        if(successful) {
-                             setCopySuccess(true);
-                             setTimeout(() => setCopySuccess(false), 2000);
-                        }
-                    } catch (err) {
-                        console.error('Unable to copy', err);
-                    }
-                    document.body.removeChild(textArea);
+                    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
                 } catch (e) {
-                    console.error("Copy logic error", e);
+                    console.error('ICS download error', e);
                 }
             };
 
-            const dayOptions = totalRefills === 4 ? [21, 22] : [28, 29, 30];
+            const copyToClipboard = async () => {
+                if (!results.length) return;
+                const lines = [
+                    `💊 慢箋領藥時程表`,
+                    `就診日：${formatDate(startDate)} (${getWeekday(startDate)})｜${daysPerPrescription}天 × ${totalRefills}次`,
+                    `------------------------`
+                ];
+                if (isSpringEnabled && springStart && springEnd) {
+                    lines.push(`🧧 春節設定：${formatDate(springStart)} ~ ${formatDate(springEnd)} (提前${springAdvanceDays}天)`);
+                }
+                results.forEach((r) => {
+                    if (r.id === 1) {
+                        if (r.isDelayed) {
+                            lines.push(`${r.title}：${formatDate(r.actualDate)} (${getWeekday(r.actualDate)}) [延後領藥]`);
+                        } else {
+                            lines.push(`${r.title}：${formatDate(r.pickupStart)} (${getWeekday(r.pickupStart)}) [已領]`);
+                        }
+                    } else if (r.isOverdue) {
+                        lines.push(`${r.title}：⚠️ 已超過處方箋效期，需重新看診`);
+                    } else {
+                        const notes = [];
+                        if (r.isSpringEarly) notes.push('春節提前');
+                        if (r.isShiftedByPrev) notes.push('已順延');
+                        if (r.isCapped) notes.push('受限效期');
+                        const noteStr = notes.length ? ` (${notes.join('、')})` : '';
+                        lines.push(`${r.title}：${formatDate(r.pickupStart)}(${getWeekday(r.pickupStart)}) ~ ${formatDate(r.pickupEnd)}(${getWeekday(r.pickupEnd)})${noteStr}`);
+                        if (r.isDelayed) {
+                            lines.push(`   ↳ 實際領藥日：${formatDate(r.actualDate)} (${getWeekday(r.actualDate)})`);
+                        }
+                    }
+                });
+                lines.push(`------------------------`);
+                if (deadlineDateStr) {
+                    lines.push(`⚠️ 處方箋最後領藥日：逾 ${formatDate(deadlineDateStr)} (${getWeekday(deadlineDateStr)}) 無效`);
+                }
+                lines.push(`由「慢箋領藥日期計算機」製作`);
+
+                const text = lines.join('\n');
+
+                let ok = false;
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                        ok = true;
+                    }
+                } catch (e) {
+                    ok = false;
+                }
+
+                if (!ok) {
+                    try {
+                        const textArea = document.createElement('textarea');
+                        textArea.value = text;
+                        textArea.setAttribute('readonly', '');
+                        textArea.style.position = 'fixed';
+                        textArea.style.left = '-9999px';
+                        textArea.style.top = '0';
+                        document.body.appendChild(textArea);
+                        textArea.select();
+                        ok = document.execCommand('copy');
+                        document.body.removeChild(textArea);
+                    } catch (e) {
+                        console.error('Copy fallback failed', e);
+                    }
+                }
+
+                if (ok) {
+                    setCopySuccess(true);
+                    setTimeout(() => setCopySuccess(false), 2000);
+                }
+            };
+
+            const springDefaultValues = {
+                start: DEFAULT_SPRING_START_DATE,
+                end: DEFAULT_SPRING_END_DATE,
+                advanceDays: DEFAULT_SPRING_ADVANCE_DAYS
+            };
+
+            const isCustomDayActive = !dayOptions.includes(daysPerPrescription);
+            const hasSpringActive = isSpringEnabled && springStart && springEnd;
 
             return (
-                <div className="min-h-screen text-slate-800 font-sans pb-10">
-                    <SpringSettingsModal 
-                        isOpen={showSpringModal} 
+                <div className="min-h-screen text-slate-800 flex flex-col">
+                    {/* Modals */}
+                    <SpringSettingsModal
+                        isOpen={showSpringModal}
                         onClose={() => setShowSpringModal(false)}
                         springStart={springStart}
                         setSpringStart={setSpringStart}
@@ -747,289 +1097,556 @@
                         setSpringAdvanceDays={setSpringAdvanceDays}
                         isSpringEnabled={isSpringEnabled}
                         setIsSpringEnabled={setIsSpringEnabled}
+                        defaultValues={springDefaultValues}
                     />
-                    
-                    <HelpModal 
+                    <RegulationsModal
+                        isOpen={showRegulationsModal}
+                        onClose={() => setShowRegulationsModal(false)}
+                    />
+                    <HelpModal
                         isOpen={showHelpModal}
                         onClose={() => setShowHelpModal(false)}
                     />
 
-                    <header className="bg-teal-600 text-white p-4 shadow-lg sticky top-0 z-20">
-                        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                                <div className="bg-white/20 p-2 rounded-lg">
-                                    <Calculator size={28} />
+                    {/* 精簡單列頂部導覽列 (手機 46px，電腦 60px，確保標題在 360px 手機不截斷) */}
+                    <header className="bg-gradient-to-r from-teal-700 via-teal-600 to-teal-600 text-white shadow-md sticky top-0 z-30 border-b border-teal-500/30">
+                        <div className="max-w-6xl mx-auto px-3 sm:px-5 lg:px-6 h-[46px] sm:h-[60px] flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                                <div className="bg-white/15 border border-white/20 p-1 sm:p-1.5 rounded-lg shrink-0">
+                                    <Calculator size={16} className="sm:w-5 sm:h-5" />
                                 </div>
-                                <h1 className="text-2xl font-bold tracking-wide">慢箋領藥日期計算機</h1>
-                                <button 
-                                    onClick={() => setShowHelpModal(true)}
-                                    className="ml-2 bg-teal-700 hover:bg-teal-800 text-teal-100 p-2 rounded-full transition-colors flex items-center gap-1 text-sm px-3"
-                                >
-                                    <Info size={18} /> 說明
-                                </button>
+                                <div className="min-w-0">
+                                    <h1 className="text-[15px] sm:text-xl font-bold tracking-wide whitespace-nowrap leading-tight">
+                                        慢箋領藥日期計算機
+                                    </h1>
+                                    <p className="hidden lg:block text-[11px] text-teal-100/85 font-mono leading-tight mt-0.5">
+                                        製作者：蝦仁藥師 · 更新日期：2026/01/20
+                                    </p>
+                                </div>
                             </div>
-                            <div className="text-sm text-teal-50 flex flex-col md:items-end gap-1 font-mono opacity-90">
-                                <p>製作者 : 蝦仁藥師</p>
-                                <p>更新日期 : 2026/01/20</p>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSpringModal(true)}
+                                    className={`hidden sm:flex relative px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all items-center gap-1 border cursor-pointer ${
+                                        hasSpringActive
+                                            ? 'bg-rose-500/90 hover:bg-rose-500 text-white border-rose-300/60 shadow-sm'
+                                            : 'bg-white/12 hover:bg-white/20 text-teal-50 border-white/20'
+                                    }`}
+                                    title="設定春節提前領藥"
+                                >
+                                    <PartyPopper size={14} />
+                                    <span>春節設定</span>
+                                    {hasSpringActive && (
+                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+                                    )}
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowRegulationsModal(true)}
+                                    className="lg:hidden px-2 py-1 sm:py-1.5 rounded-lg text-xs font-semibold bg-white/12 hover:bg-white/20 text-teal-50 border border-white/20 transition-colors flex items-center gap-1 cursor-pointer"
+                                    title="查看健保法規"
+                                >
+                                    <BookOpen size={13} />
+                                    <span>法規</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowHelpModal(true)}
+                                    className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg text-xs font-semibold bg-white/12 hover:bg-white/20 text-teal-50 border border-white/20 transition-colors flex items-center gap-1 cursor-pointer"
+                                    title="功能說明"
+                                >
+                                    <Info size={13} />
+                                    <span>說明</span>
+                                </button>
                             </div>
                         </div>
                     </header>
 
-                    <main className="max-w-7xl mx-auto p-4 lg:p-8 space-y-8">
-                        
-                        <div className="flex flex-col lg:flex-row gap-8 items-start">
-                            {/* 左側欄位 (Sticky) */}
-                            <div className="w-full lg:w-1/3 space-y-6 lg:sticky lg:top-24 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto custom-scrollbar lg:pr-2">
-                                <section className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
-                                    <div className="flex justify-between items-center border-b border-slate-100 pb-3 gap-2">
-                                        <div className="flex items-center gap-2 text-teal-700 font-semibold">
-                                            <Calendar className="w-6 h-6" />
-                                            <h2 className="text-xl">設定處方箋資訊</h2>
+                    {/* 主內容區 */}
+                    <main className="max-w-6xl w-full mx-auto px-3 py-2 sm:px-5 sm:py-5 lg:px-6 lg:py-6 flex-1 space-y-2 sm:space-y-5 lg:space-y-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 sm:gap-5 lg:gap-6 items-start">
+
+                            {/* 左側：處方箋設定面板 (無內層卷軸、零裁切) */}
+                            <div className="lg:col-span-5 lg:sticky lg:top-[76px] space-y-2 sm:space-y-3.5 min-w-0">
+                                <section className="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3 sm:p-5 space-y-2 sm:space-y-4">
+                                    {/* 區塊標題列 */}
+                                    <div className="flex items-center justify-between gap-2 pb-1.5 sm:pb-3 border-b border-slate-100">
+                                        <div className="flex items-center gap-1.5 sm:gap-2 text-teal-800 font-bold min-w-0">
+                                            <Calendar size={16} className="text-teal-600 sm:w-[18px] sm:h-[18px]" />
+                                            <h2 className="text-sm sm:text-base truncate">設定處方箋資訊</h2>
                                         </div>
-                                        <button 
+                                        <button
+                                            type="button"
                                             onClick={() => setShowSpringModal(true)}
-                                            className="text-slate-500 hover:text-teal-600 hover:bg-slate-50 transition-all flex items-center gap-1 text-xs sm:text-sm px-2 py-1.5 rounded border border-slate-200 bg-white"
-                                            title="設定春節假期"
+                                            className={`shrink-0 text-[11px] sm:text-xs font-semibold px-2 sm:px-2.5 py-1 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
+                                                hasSpringActive
+                                                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                                                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-300 hover:text-teal-700'
+                                            }`}
                                         >
-                                            <Settings size={14} /> 春節提前領藥設定
+                                            {hasSpringActive ? <PartyPopper size={12} /> : <Settings size={12} />}
+                                            <span>{hasSpringActive ? `春節提前 ${springAdvanceDays} 天` : '春節提前設定'}</span>
                                         </button>
                                     </div>
 
-                                    {isSpringEnabled && springStart && springEnd && (
-                                        <div className="bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg flex items-center gap-2 border border-red-100">
-                                            <PartyPopper size={16} />
-                                            <span>春節假期：{formatDate(springStart)} ~ {formatDate(springEnd)} (提前{springAdvanceDays}天)</span>
+                                    {hasSpringActive && (
+                                        <div className="bg-rose-50/90 text-rose-700 text-xs px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 border border-rose-200/80">
+                                            <span className="flex items-center gap-1.5 min-w-0 truncate">
+                                                <PartyPopper size={13} className="shrink-0" />
+                                                <span className="truncate">春節：{formatDate(springStart)} ~ {formatDate(springEnd)}</span>
+                                            </span>
+                                            <span className="shrink-0 font-bold bg-white px-1.5 py-0.5 rounded border border-rose-200 text-[11px]">
+                                                提前 {springAdvanceDays} 天
+                                            </span>
                                         </div>
                                     )}
 
-                                    <div className="space-y-5">
-                                        <div className="space-y-2">
-                                            <label className="block text-base font-medium text-slate-700">就診日期 (第 1 次領藥)</label>
-                                            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-all" />
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="block text-base font-medium text-slate-700">
-                                                每次藥量天數 {totalRefills === 4 && <span className="text-xs text-red-500">(限22天內)</span>}
-                                            </label>
-                                            <div className="flex gap-2">
-                                                {dayOptions.map(days => (
+                                    {/* 表單控制區 */}
+                                    <div className="space-y-2 sm:space-y-3.5">
+                                        {/* 1. 就診日期 */}
+                                        <div className="space-y-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <label htmlFor="visit-date" className="text-xs sm:text-sm font-semibold text-slate-700">
+                                                    就診日期 <span className="font-normal text-slate-400">(第 1 次領藥)</span>
+                                                </label>
+                                                {startDate !== todayStr && (
                                                     <button
-                                                        key={days}
-                                                        onClick={() => setDaysPerPrescription(days)}
-                                                        className={`flex-1 py-3 px-2 rounded-xl text-base font-medium transition-colors ${
-                                                            daysPerPrescription === days
-                                                                ? 'bg-teal-600 text-white shadow-md'
-                                                                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                                        type="button"
+                                                        onClick={() => setStartDate(todayStr)}
+                                                        className="text-[11px] font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 px-2 py-0.5 rounded-md border border-teal-200 transition-colors cursor-pointer"
+                                                    >
+                                                        回到今天
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <input
+                                                id="visit-date"
+                                                type="date"
+                                                value={startDate}
+                                                onChange={(e) => setStartDate(e.target.value)}
+                                                className="w-full h-9 sm:h-11 px-3 bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 rounded-xl text-sm sm:text-base font-mono font-medium text-slate-800 focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500 outline-none transition-all"
+                                            />
+                                        </div>
+
+                                        {/* 2. 每次藥量天數：採用等寬 Grid，確保窄手機螢幕絕不裁切輸入框右框線 */}
+                                        <div className="space-y-1">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <label htmlFor="custom-days" className="text-xs sm:text-sm font-semibold text-slate-700">
+                                                    每次藥量天數
+                                                    {totalRefills === 4 && (
+                                                        <span className="ml-1.5 text-[11px] font-medium text-rose-600">(4次上限22天)</span>
+                                                    )}
+                                                </label>
+                                                {daysHint && (
+                                                    <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                                        {daysHint}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className={`grid gap-1.5 sm:gap-2 ${dayOptions.length === 2 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+                                                {dayOptions.map((days) => {
+                                                    const active = daysPerPrescription === days;
+                                                    return (
+                                                        <button
+                                                            key={days}
+                                                            type="button"
+                                                            onClick={() => handleSelectDayPreset(days)}
+                                                            className={`h-8 sm:h-10 rounded-xl text-xs sm:text-sm font-semibold border transition-all whitespace-nowrap cursor-pointer ${
+                                                                active
+                                                                    ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                                                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                                                            }`}
+                                                        >
+                                                            {days} 天
+                                                        </button>
+                                                    );
+                                                })}
+                                                <div className="relative min-w-0">
+                                                    <input
+                                                        id="custom-days"
+                                                        type="number"
+                                                        min="1"
+                                                        max={maxAllowedDays}
+                                                        inputMode="numeric"
+                                                        value={customDaysInput}
+                                                        onChange={(e) => handleCustomDaysChange(e.target.value)}
+                                                        onBlur={handleCustomDaysBlur}
+                                                        aria-label="自訂每次藥量天數"
+                                                        placeholder="自訂"
+                                                        className={`w-full h-8 sm:h-10 pl-2 pr-5 sm:pr-6 text-center text-xs sm:text-sm font-mono font-semibold rounded-xl border outline-none transition-all focus:ring-2 focus:ring-teal-500/25 focus:border-teal-500 ${
+                                                            isCustomDayActive
+                                                                ? 'bg-teal-50 border-teal-500 text-teal-800'
+                                                                : 'bg-white border-slate-300 text-slate-700'
                                                         }`}
-                                                    >
-                                                        {days} 天
-                                                    </button>
-                                                ))}
-                                                <input 
-                                                    type="number" 
-                                                    value={daysPerPrescription} 
-                                                    onChange={(e) => {
-                                                        const val = Number(e.target.value);
-                                                        if (totalRefills === 4 && val > 22) {
-                                                            setDaysPerPrescription(22);
-                                                        } else {
-                                                            setDaysPerPrescription(val);
-                                                        }
-                                                    }} 
-                                                    className="w-20 p-2 text-center text-lg bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none" 
-                                                    placeholder="自訂" 
-                                                />
+                                                    />
+                                                    <span className="pointer-events-none absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 text-[10px] sm:text-[11px] text-slate-400 font-medium">
+                                                        天
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
 
-                                        <div className="space-y-2">
-                                            <label className="block text-base font-medium text-slate-700">處方箋總領藥次數</label>
-                                            <div className="flex gap-2">
-                                                {[2, 3, 4].map(count => (
-                                                    <button 
-                                                        key={count} 
-                                                        onClick={() => handleRefillsChange(count)} 
-                                                        className={`flex-1 py-3 px-4 rounded-xl text-base font-medium transition-colors ${totalRefills === count ? 'bg-teal-600 text-white shadow-md' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}
-                                                    >
-                                                        {count} 次
-                                                    </button>
-                                                ))}
+                                        {/* 3. 總領藥次數：與天數一致的按鈕高度與圓角框線 */}
+                                        <div className="space-y-1">
+                                            <label className="block text-xs sm:text-sm font-semibold text-slate-700">
+                                                處方箋總領藥次數
+                                            </label>
+                                            <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                                                {[2, 3, 4].map((count) => {
+                                                    const active = totalRefills === count;
+                                                    return (
+                                                        <button
+                                                            key={count}
+                                                            type="button"
+                                                            onClick={() => handleRefillsChange(count)}
+                                                            className={`h-8 sm:h-10 rounded-xl text-xs sm:text-sm font-semibold border transition-all whitespace-nowrap cursor-pointer ${
+                                                                active
+                                                                    ? 'bg-teal-600 text-white border-teal-600 shadow-sm'
+                                                                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
+                                                            }`}
+                                                        >
+                                                            {count} 次
+                                                        </button>
+                                                    );
+                                                })}
                                             </div>
                                         </div>
 
-                                        <div className="bg-orange-50 border border-orange-100 rounded-xl p-4 flex flex-col gap-2">
-                                            <div className="flex items-center gap-3">
-                                                <div className="bg-orange-100 p-2 rounded-full text-orange-600"><FileWarning size={20} /></div>
-                                                <p className="text-sm font-bold text-orange-500 uppercase tracking-wide">處方箋有效期限(最後領藥日)</p>
+                                        {/* 4. 處方箋有效期限：緊湊橫向資訊條 (省去大量手機高度) */}
+                                        <div className="bg-orange-50/90 border border-orange-200/90 rounded-xl px-2.5 py-2 sm:px-3.5 sm:py-3">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2 min-w-0">
+                                                    <div className="bg-orange-100 p-1 sm:p-1.5 rounded-lg text-orange-600 shrink-0">
+                                                        <FileWarning size={15} className="sm:w-4 sm:h-4" />
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="text-[10px] sm:text-[11px] font-bold text-orange-600/90 leading-tight">
+                                                            處方箋最後領藥日
+                                                        </p>
+                                                        {deadlineDateStr ? (
+                                                            <p className="text-[15px] sm:text-xl font-bold font-mono text-orange-900 leading-snug tracking-tight">
+                                                                逾 <DateWithWeekday dateStr={deadlineDateStr} /> 無效
+                                                            </p>
+                                                        ) : (
+                                                            <p className="text-sm font-semibold text-orange-700">請選擇就診日期</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                {totalDays > 0 && (
+                                                    <span className="shrink-0 text-[11px] sm:text-xs font-bold text-orange-700 bg-white px-2 py-0.5 sm:py-1 rounded-lg border border-orange-200/90 whitespace-nowrap">
+                                                        共 {totalDays} 天
+                                                    </span>
+                                                )}
                                             </div>
-                                            
-                                            {expiryDate && getExpiryWarning(expiryDate) ? (
-                                                <p className="text-3xl font-bold text-orange-800 pl-2">
-                                                    逾 {getExpiryWarning(expiryDate)} 無效
-                                                </p>
-                                            ) : (
-                                                <p className="text-3xl font-bold text-orange-800 pl-2">
-                                                    {formatDate(expiryDate)} 止
+                                            {totalDays > 90 && (
+                                                <p className="mt-1.5 text-[11px] text-orange-700 bg-white/80 px-2 py-1 rounded-lg border border-orange-200/60">
+                                                    ※ 總天數超過 90 天，一般藥品依健保法規限 90 天內（腹膜透析液等特殊處方除外）。
                                                 </p>
                                             )}
-                                            <div className="mt-2 text-right">
-                                                <span className="text-xs text-orange-600 bg-white px-2 py-1 rounded border border-orange-200 font-medium">總計 {daysPerPrescription * totalRefills} 天</span>
-                                            </div>
                                         </div>
                                     </div>
                                 </section>
 
-                                <button onClick={copyToClipboard} className={`w-full flex items-center justify-center gap-2 py-4 px-6 rounded-xl font-bold text-lg shadow-sm transition-all ${copySuccess ? 'bg-green-600 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-teal-700'}`}>
-                                    {copySuccess ? <Check size={24} /> : <Copy size={24} />} {copySuccess ? '已複製文字' : '複製時程表'}
+                                {/* 電腦版快捷複製按鈕 (手機版整合在時程表標題列，避免重複佔空間) */}
+                                <button
+                                    type="button"
+                                    onClick={copyToClipboard}
+                                    disabled={!results.length}
+                                    className={`hidden lg:flex w-full items-center justify-center gap-2 py-3 px-5 rounded-xl font-bold text-sm border transition-all shadow-sm disabled:opacity-50 ${
+                                        copySuccess
+                                            ? 'bg-emerald-600 text-white border-emerald-600'
+                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-300'
+                                    }`}
+                                >
+                                    {copySuccess ? <Check size={18} /> : <Copy size={18} />}
+                                    <span>{copySuccess ? '已複製領藥時程表！' : '複製領藥時程表 (可貼至 LINE)'}</span>
                                 </button>
-
-                                {/* 電腦版顯示法規於左側 */}
-                                <RegulationsSection className="hidden lg:block" />
                             </div>
 
-                            {/* 右側欄位：結果顯示 */}
-                            <div className="w-full lg:w-2/3 space-y-6">
-                                <div className="flex items-center gap-2 text-slate-700 font-semibold px-2">
-                                    <Clock className="w-6 h-6" />
-                                    <h2 className="text-xl">建議領藥時程表</h2>
-                                </div>
-                                
-                                <div className="space-y-5">
-                                    {results.map((item, index) => {
-                                        const startIsWeekend = isWeekend(item.pickupStart);
-                                        const isPast = item.pickupStart < getTaiwanToday();
-                                        const isToday = item.pickupStart === getTaiwanToday();
-                                        const showActualInput = item.isEditable && item.id < totalRefills;
+                            {/* 右側：建議領藥時程表 */}
+                            <div className="lg:col-span-7 space-y-2 sm:space-y-3 min-w-0">
+                                {/* 時程表標題列 + 行動版一鍵複製 */}
+                                <div className="flex items-center justify-between gap-2 px-0.5">
+                                    <div className="flex items-center gap-1.5 sm:gap-2 text-slate-800 font-bold min-w-0">
+                                        <Clock size={18} className="text-teal-600" />
+                                        <h2 className="text-sm sm:text-base truncate">建議領藥時程表</h2>
+                                        {Object.keys(actualPickupDates).length > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setActualPickupDates({});
+                                                    setInputErrors({});
+                                                }}
+                                                className="text-[11px] font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-200 transition-colors flex items-center gap-1 shrink-0"
+                                            >
+                                                <RotateCcw size={11} /> 重設順延
+                                            </button>
+                                        )}
+                                    </div>
 
-                                        return (
-                                            <div key={item.id} className={`relative overflow-hidden rounded-2xl border transition-all ${
-                                                index === 0 && !item.isDelayed ? 'bg-slate-50/80 border-slate-200' : 
-                                                item.isOverdue ? 'bg-red-50 border-red-200' : 
-                                                item.isCapped ? 'bg-orange-50 border-orange-200' :
-                                                item.isSpringEarly ? 'bg-red-50 border-red-200' :
-                                                'bg-white border-slate-200 shadow-sm'
-                                            }`}>
-                                                <div className={`absolute left-0 top-0 bottom-0 w-2 ${
-                                                    index === 0 && !item.isDelayed ? 'bg-slate-400' : 
-                                                    item.isOverdue ? 'bg-red-500' : 
-                                                    item.isCapped ? 'bg-orange-500' :
-                                                    item.isSpringEarly ? 'bg-red-500' :
-                                                    'bg-teal-500'
-                                                }`}></div>
-                                                
-                                                <div className="p-6 pl-8">
-                                                    <div className="flex justify-between items-start mb-5">
-                                                        <div className="flex items-center gap-3">
-                                                            <span className={`px-3 py-1.5 rounded-lg text-sm font-bold ${
-                                                                index === 0 && !item.isDelayed ? 'bg-slate-200 text-slate-700' : 
-                                                                item.isOverdue ? 'bg-red-100 text-red-700' : 
-                                                                item.isCapped ? 'bg-orange-100 text-orange-700' :
-                                                                item.isSpringEarly ? 'bg-red-100 text-red-700' :
-                                                                'bg-teal-100 text-teal-900'
-                                                            }`}>
-                                                                {item.title}
+                                    <button
+                                        type="button"
+                                        onClick={copyToClipboard}
+                                        disabled={!results.length}
+                                        className={`lg:hidden shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-all shadow-sm disabled:opacity-50 ${
+                                            copySuccess
+                                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                                : 'bg-white text-teal-700 border-teal-200 hover:bg-teal-50'
+                                        }`}
+                                    >
+                                        {copySuccess ? <Check size={14} /> : <Copy size={14} />}
+                                        <span>{copySuccess ? '已複製' : '複製時程'}</span>
+                                    </button>
+                                </div>
+
+                                {/* 空日期防呆提示 */}
+                                {!results.length ? (
+                                    <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-3 shadow-sm">
+                                        <p className="text-sm text-slate-600">請先選擇有效的「就診日期」以計算領藥時程。</p>
+                                        <button
+                                            type="button"
+                                            onClick={() => setStartDate(todayStr)}
+                                            className="bg-teal-600 text-white px-4 py-2 rounded-xl text-sm font-bold hover:bg-teal-700 transition-colors"
+                                        >
+                                            設為今天 ({formatDate(todayStr)})
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5 sm:space-y-3">
+                                        {results.map((item, index) => {
+                                            const startIsWeekend = isWeekend(item.pickupStart);
+                                            const isPast = item.pickupStart < todayStr;
+                                            const isToday = item.pickupStart === todayStr;
+                                            const showActualFeature = item.isEditable && item.id < totalRefills && !item.isOverdue;
+                                            const isLateOpen = !!(expandedLateIds[item.id] || item.actualDate || inputErrors[item.id]);
+                                            const sameYear = item.pickupStart && item.pickupEnd && item.pickupStart.slice(0, 4) === item.pickupEnd.slice(0, 4);
+
+                                            // 卡片視覺狀態（使用 border-l-4 搭配標準 border，確保四邊框線完整不重疊裁切）
+                                            let cardStyle = 'bg-white border-slate-200 border-l-teal-500';
+                                            let badgeStyle = 'bg-teal-50 text-teal-800 border-teal-200/80';
+                                            let dateColor = isPast ? 'text-slate-500' : 'text-teal-700';
+
+                                            if (index === 0 && !item.isDelayed) {
+                                                cardStyle = 'bg-slate-50/90 border-slate-200 border-l-slate-400';
+                                                badgeStyle = 'bg-slate-200/80 text-slate-700 border-slate-300/70';
+                                                dateColor = 'text-slate-700';
+                                            } else if (item.isOverdue) {
+                                                cardStyle = 'bg-red-50/90 border-red-200 border-l-red-500';
+                                                badgeStyle = 'bg-red-100 text-red-700 border-red-200';
+                                                dateColor = 'text-red-600 line-through';
+                                            } else if (item.isCapped) {
+                                                cardStyle = 'bg-orange-50/85 border-orange-200 border-l-orange-500';
+                                                badgeStyle = 'bg-orange-100 text-orange-800 border-orange-200';
+                                                dateColor = 'text-orange-700';
+                                            } else if (item.isSpringEarly) {
+                                                cardStyle = 'bg-rose-50/85 border-rose-200 border-l-rose-500';
+                                                badgeStyle = 'bg-rose-100 text-rose-700 border-rose-200';
+                                                dateColor = 'text-rose-700';
+                                            } else if (item.isDelayed) {
+                                                cardStyle = 'bg-white border-indigo-200 border-l-indigo-500';
+                                                badgeStyle = 'bg-indigo-50 text-indigo-800 border-indigo-200';
+                                            }
+
+                                            return (
+                                                <article
+                                                    key={item.id}
+                                                    className={`rounded-xl sm:rounded-2xl border border-l-4 shadow-sm transition-all px-3 py-2 sm:p-4 ${cardStyle}`}
+                                                >
+                                                    {/* 卡片標頭列 */}
+                                                    <div className="flex items-center justify-between gap-2 mb-1 sm:mb-2">
+                                                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                                            <span className={`px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-bold border ${badgeStyle}`}>
+                                                                {item.title}{item.subtitle ? ` · ${item.subtitle}` : ''}
                                                             </span>
-                                                            {isToday && <span className="text-sm font-bold text-red-500 animate-pulse">今天！</span>}
-                                                            
-                                                            {item.isSpringEarly && (
-                                                                <span className="text-sm font-medium text-red-700 bg-red-100 px-2 py-1 rounded border border-red-200 flex items-center gap-1">
-                                                                    <PartyPopper size={14} /> 春節提前
+
+                                                            {isToday && (
+                                                                <span className="text-[11px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-md">
+                                                                    今天
                                                                 </span>
                                                             )}
-
-                                                            {item.isDelayed && !item.isOverdue && !item.isSpringEarly && !item.isCapped && (
-                                                                <span className="text-sm font-medium text-amber-700 bg-amber-50 px-2 py-1 rounded border border-amber-100 flex items-center gap-1">
-                                                                    <RotateCcw size={14} /> 下次已順延
+                                                            {item.isSpringEarly && (
+                                                                <span className="text-[11px] font-semibold text-rose-700 bg-rose-100/90 border border-rose-200 px-1.5 py-0.5 rounded-md inline-flex items-center gap-1">
+                                                                    <PartyPopper size={11} /> 春節提前
+                                                                </span>
+                                                            )}
+                                                            {item.isDelayed && (
+                                                                <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-md inline-flex items-center gap-1">
+                                                                    <RotateCcw size={11} /> 延後 {formatMonthDay(item.actualDate)} 領
+                                                                </span>
+                                                            )}
+                                                            {!item.isDelayed && item.isShiftedByPrev && !item.isOverdue && (
+                                                                <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md inline-flex items-center gap-1">
+                                                                    <RotateCcw size={11} /> 已順延
+                                                                </span>
+                                                            )}
+                                                            {item.isCapped && (
+                                                                <span className="text-[11px] font-semibold text-orange-700 bg-orange-100 border border-orange-200 px-1.5 py-0.5 rounded-md">
+                                                                    受限效期
                                                                 </span>
                                                             )}
                                                         </div>
-                                                        {item.canDownload && (<button onClick={() => downloadICS(item)} className="text-slate-400 hover:text-teal-600 transition-colors p-1" title="加入行事曆"><Download size={24} /></button>)}
+
+                                                        {/* 右側功能按鈕 (晚領調整 + 下載行事曆) */}
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            {showActualFeature && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => toggleLatePanel(item.id)}
+                                                                    className={`px-2 py-0.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold border transition-colors flex items-center gap-1 cursor-pointer ${
+                                                                        isLateOpen
+                                                                            ? 'bg-indigo-600 text-white border-indigo-600'
+                                                                            : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300 hover:text-indigo-700'
+                                                                    }`}
+                                                                    title="若晚於建議日領藥，可點此調整順延"
+                                                                >
+                                                                    <Edit3 size={12} />
+                                                                    <span>晚領</span>
+                                                                </button>
+                                                            )}
+                                                            {item.canDownload && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => downloadICS(item)}
+                                                                    className="px-2 py-0.5 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:border-teal-300 hover:text-teal-700 hover:bg-teal-50/50 transition-colors flex items-center gap-1 cursor-pointer"
+                                                                    title="下載 .ics 檔案加入行事曆"
+                                                                >
+                                                                    <Download size={13} />
+                                                                    <span className="hidden sm:inline">行事曆</span>
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </div>
 
-                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-10">
-                                                        <div className="space-y-3">
-                                                            <div className="space-y-2">
-                                                                <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">建議領藥期間</p>
-                                                                <div className="flex flex-col sm:flex-row sm:items-baseline sm:gap-3 flex-wrap">
-                                                                    <span className={`text-3xl font-bold font-mono ${isPast ? 'text-slate-500' : item.isOverdue ? 'text-red-600 line-through' : item.isSpringEarly ? 'text-red-700' : item.isCapped ? 'text-orange-700' : 'text-teal-700'}`}>{formatDate(item.pickupStart)}</span>
-                                                                    {index !== 0 && !item.isOverdue && (
-                                                                        <div className="flex items-baseline gap-3">
-                                                                            <span className="text-xl text-slate-400">至</span>
-                                                                            <span className={`text-3xl font-bold font-mono ${item.isSpringEarly ? 'text-red-700' : item.isCapped ? 'text-orange-700' : 'text-teal-700'}`}>
-                                                                                {formatDate(item.pickupEnd)}
-                                                                            </span>
-                                                                            {item.isCapped && <span className="text-xs font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded">(受限於效期)</span>}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                {item.isOverdue ? (
-                                                                    <p className="text-sm text-red-700 font-bold flex items-center gap-1.5 mt-2 bg-red-100 p-2 rounded">
-                                                                        <Ban size={16} /> 建議領藥區間已超過處方箋效期，需重新看診開立處方。
-                                                                    </p>
-                                                                ) : item.isCapped ? (
-                                                                    <p className="text-sm text-orange-700 font-medium flex items-center gap-1.5 bg-orange-50 p-2 rounded border border-orange-100">
-                                                                        <AlertTriangle size={16} /> 注意：領藥截止日已受限於處方箋效期，請務必於期限前領取。
-                                                                    </p>
-                                                                ) : item.isSpringEarly ? (
-                                                                    <p className="text-sm text-red-700 font-medium flex items-center gap-1.5 bg-red-50 p-2 rounded border border-red-100">
-                                                                        <PartyPopper size={16} /> 因應春節假期 ({formatDate(springStart)}~{formatDate(springEnd)})，可提前 {springAdvanceDays} 天領藥。
-                                                                    </p>
-                                                                ) : (
-                                                                    startIsWeekend && (<p className="text-sm text-red-600 font-medium flex items-center gap-1.5"><AlertCircle size={16} /> 週末或國定假日請確認藥局有營業</p>)
+                                                    {/* 日期主體區：手機一頁式精簡對齊、桌機雙欄對齊 */}
+                                                    <div className={`flex ${index === 0 ? 'flex-row items-center' : 'flex-col sm:flex-row sm:items-center'} justify-between gap-1 sm:gap-4`}>
+                                                        {/* 左：建議領藥期間 */}
+                                                        <div className="min-w-0">
+                                                            <p className="hidden sm:block text-[11px] font-semibold text-slate-400 uppercase tracking-wider leading-none mb-1">
+                                                                {index === 0 ? '就診領藥日' : '建議領藥期間'}
+                                                            </p>
+                                                            <div className={`font-mono tabular-nums font-bold tracking-tight flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 text-[15px] sm:text-[22px] leading-tight ${dateColor}`}>
+                                                                <DateWithWeekday dateStr={item.pickupStart} />
+                                                                {index !== 0 && !item.isOverdue && (
+                                                                    <>
+                                                                        <span className="text-xs sm:text-base font-sans font-normal text-slate-400">～</span>
+                                                                        <span className="sm:hidden">
+                                                                            <DateWithWeekday dateStr={item.pickupEnd} compactYear={sameYear} />
+                                                                        </span>
+                                                                        <span className="hidden sm:inline">
+                                                                            <DateWithWeekday dateStr={item.pickupEnd} />
+                                                                        </span>
+                                                                    </>
                                                                 )}
                                                             </div>
-
-                                                            {showActualInput && !item.isOverdue && (
-                                                                <div className="mt-5 pt-4 border-t border-slate-100">
-                                                                    <label className="flex items-center gap-2 text-sm font-bold text-indigo-700 mb-2 cursor-pointer group"><Edit3 size={16} /> 晚領了嗎？輸入實際領藥日：</label>
-                                                                    <div className="flex flex-col gap-2">
-                                                                        <div className="flex items-center gap-2">
-                                                                            <input 
-                                                                                type="date" 
-                                                                                value={item.actualDate} 
-                                                                                max={maxInputDate} 
-                                                                                onChange={(e) => handleActualDateChange(item.id, e.target.value, item.pickupEnd)} 
-                                                                                className="text-base p-2 bg-indigo-50 border border-indigo-200 rounded-lg text-indigo-900 focus:ring-2 focus:ring-indigo-300 outline-none w-full sm:w-auto" 
-                                                                            />
-                                                                            {item.actualDate && (<button onClick={() => handleActualDateChange(item.id, '')} className="text-sm text-slate-500 hover:text-red-600 underline">重置</button>)}
-                                                                        </div>
-                                                                        {inputErrors[item.id] && (
-                                                                            <p className="text-sm text-red-500 flex items-center gap-1 animate-fadeIn">
-                                                                                <AlertCircle size={14} /> {inputErrors[item.id]}
-                                                                            </p>
-                                                                        )}
-                                                                    </div>
-                                                                </div>
-                                                            )}
-                                                            {item.isDelayed && (<div className="hidden block text-sm text-slate-500 mt-1">實際領藥日：{formatDate(item.actualDate)}</div>)}
                                                         </div>
 
-                                                        <div className="space-y-3 relative md:pl-8 md:border-l md:border-slate-100">
-                                                            <div>
-                                                                <p className="text-sm font-bold text-slate-500 uppercase tracking-wider">藥品預計用完日</p>
-                                                                <div className="flex items-center gap-2 mt-2">
-                                                                    <Pill className={`w-5 h-5 ${item.isOverdue ? 'text-red-300' : 'text-slate-400'}`} />
-                                                                    <span className={`text-3xl font-bold font-mono ${item.isOverdue ? 'text-red-400 line-through opacity-60' : 'text-slate-700'}`}>{formatDate(item.medsEnd)}</span>
-                                                                </div>
-                                                            </div>
+                                                        {/* 右：藥品預計用完日 */}
+                                                        <div className={`flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 ${index === 0 ? 'pt-0 border-t-0' : 'pt-1 sm:pt-0 border-t sm:border-t-0'} sm:border-l border-slate-200/60 sm:pl-4 shrink-0`}>
+                                                            <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                                                                <Pill size={12} className={item.isOverdue ? 'text-red-300' : 'text-teal-600/80'} />
+                                                                <span>{index === 0 ? '用完' : '預計用完日'}</span>
+                                                            </span>
+                                                            <span className={`font-mono tabular-nums font-bold text-xs sm:text-base ${
+                                                                item.isOverdue ? 'text-red-400 line-through opacity-70' : 'text-slate-700'
+                                                            }`}>
+                                                                <DateWithWeekday dateStr={item.medsEnd} />
+                                                            </span>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+
+                                                    {/* 情境警示 / 提示條 */}
+                                                    {item.isOverdue ? (
+                                                        <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-red-700 font-semibold flex items-center gap-1.5 bg-red-100/90 border border-red-200 px-2.5 py-1 sm:py-1.5 rounded-lg">
+                                                            <Ban size={13} />
+                                                            <span>建議領藥起始日已超過處方箋效期，需重新看診開立處方。</span>
+                                                        </p>
+                                                    ) : item.isCapped ? (
+                                                        <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-orange-800 font-medium flex items-center gap-1.5 bg-orange-100/70 border border-orange-200 px-2.5 py-1 sm:py-1.5 rounded-lg">
+                                                            <AlertTriangle size={13} className="text-orange-600" />
+                                                            <span>領藥截止日受限於處方箋最後效期，請務必於期限前領取。</span>
+                                                        </p>
+                                                    ) : item.isSpringEarly ? (
+                                                        <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-rose-700 font-medium flex items-center gap-1.5 bg-rose-100/70 border border-rose-200 px-2.5 py-1 sm:py-1.5 rounded-lg">
+                                                            <PartyPopper size={13} />
+                                                            <span>因應春節 ({formatDate(springStart)}~{formatDate(springEnd)})，已提前 {springAdvanceDays} 天開放領藥。</span>
+                                                        </p>
+                                                    ) : startIsWeekend ? (
+                                                        <p className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-amber-800 font-medium flex items-center gap-1.5 bg-amber-50 border border-amber-200/80 px-2.5 py-1 sm:py-1.5 rounded-lg">
+                                                            <AlertCircle size={13} className="text-amber-600" />
+                                                            <span>起始日為週末 ({getWeekday(item.pickupStart)})，領藥前請確認藥局營業時間。</span>
+                                                        </p>
+                                                    ) : null}
+
+                                                    {/* 可展開之晚領順延輸入區 (預設收合以保持手機一頁式體驗) */}
+                                                    {showActualFeature && isLateOpen && (
+                                                        <div className="mt-2.5 p-2.5 sm:p-3 rounded-xl bg-indigo-50/75 border border-indigo-200/90 space-y-2 animate-fadeIn">
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <label
+                                                                    htmlFor={`actual-date-${item.id}`}
+                                                                    className="text-xs font-bold text-indigo-800 flex items-center gap-1.5"
+                                                                >
+                                                                    <Edit3 size={13} />
+                                                                    <span>輸入實際領藥日 (大於 {formatDate(item.pickupEnd)} 自動順延)</span>
+                                                                </label>
+                                                                {item.actualDate && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleActualDateChange(item.id, '')}
+                                                                        className="text-xs font-semibold text-rose-600 hover:text-rose-700 underline shrink-0"
+                                                                    >
+                                                                        清除
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex items-center gap-2">
+                                                                <input
+                                                                    id={`actual-date-${item.id}`}
+                                                                    type="date"
+                                                                    value={item.actualDate}
+                                                                    min={addDaysStr(item.pickupEnd, 1)}
+                                                                    max={deadlineDateStr}
+                                                                    onChange={(e) => handleActualDateChange(item.id, e.target.value, item.pickupEnd)}
+                                                                    className="flex-1 min-w-0 h-9 px-2.5 bg-white border border-indigo-300 rounded-lg text-sm font-mono text-indigo-950 focus:ring-2 focus:ring-indigo-400/30 focus:border-indigo-500 outline-none"
+                                                                />
+                                                            </div>
+                                                            {inputErrors[item.id] && (
+                                                                <p className="text-xs text-rose-600 font-medium flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-rose-200">
+                                                                    <AlertCircle size={13} />
+                                                                    <span>{inputErrors[item.id]}</span>
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </article>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
-                        {/* 手機版顯示法規於底部 (電腦版隱藏) */}
-                        <RegulationsSection className="block lg:hidden mt-8" />
+                        {/* 手機版：可摺疊法規卡片 (預設收合以維持一頁式呈現) */}
+                        <div className="lg:hidden">
+                            <RegulationsBlock mobileCollapsible={true} />
+                        </div>
 
-                        <footer className="text-center text-slate-500 text-sm py-6 leading-relaxed">
-                            <p>此計算結果僅供參考，實際領藥日期請以處方箋或藥師說明為準。</p>
-                        </footer>
+                        {/* 電腦版：完整雙欄法規區塊 */}
+                        <div className="hidden lg:block">
+                            <RegulationsBlock mobileCollapsible={false} />
+                        </div>
                     </main>
+
+                    {/* 精簡頁尾 */}
+                    <footer className="max-w-6xl w-full mx-auto px-3 sm:px-6 pb-2.5 pt-0.5 sm:pb-4 sm:pt-1 text-center text-[11px] sm:text-xs text-slate-400 leading-relaxed">
+                        <p>
+                            結果僅供參考，實際領藥日以處方箋或藥師說明為準
+                            <span className="lg:hidden">｜蝦仁藥師</span>
+                        </p>
+                    </footer>
                 </div>
             );
         }
